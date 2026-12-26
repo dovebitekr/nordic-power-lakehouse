@@ -1,3 +1,4 @@
+import argparse
 import logging
 import os
 from pathlib import Path
@@ -28,6 +29,10 @@ from common.file_config import (
 )
 from common.schema import ENTSOE_PRICE_SCHEMA
 from google.cloud import storage
+
+parser = argparse.ArgumentParser()
+parser.add_argument("--skip-gcs", action="store_true", help="Save locally only, skip GCS upload")
+args = parser.parse_args()
 
 bronze_dir = BRONZE_DIR / "entsoe/day_ahead_prices/FI"
 xml_files = sorted(bronze_dir.glob("*.xml"))
@@ -127,10 +132,11 @@ partition_cols = config["entsoe"]["partition_cols"]
 price_df.coalesce(1).write.mode("overwrite").partitionBy(*partition_cols).format("parquet").save(str(silver_out_dir))
 logging.info("Successfully saved Silver price table to %s", silver_out_dir)
 
-gcs_bucket = storage.Client(project=GCP_PROJECT_ID).bucket(GCS_BUCKET_NAME)
-uploaded = 0
-for pq in sorted(silver_out_dir.rglob("*.parquet")):
-    rel = pq.relative_to(silver_out_dir).as_posix()
-    gcs_bucket.blob(f"silver/entsoe/{config['entsoe']['table_name']}/{rel}").upload_from_filename(str(pq))
-    uploaded += 1
-logging.info("Uploaded %s Silver price Parquet files to gs://%s/silver/entsoe/%s", uploaded, gcs_bucket.name, config["entsoe"]["table_name"])
+if not args.skip_gcs:
+    gcs_bucket = storage.Client(project=GCP_PROJECT_ID).bucket(GCS_BUCKET_NAME)
+    uploaded = 0
+    for pq in sorted(silver_out_dir.rglob("*.parquet")):
+        rel = pq.relative_to(silver_out_dir).as_posix()
+        gcs_bucket.blob(f"silver/entsoe/{config['entsoe']['table_name']}/{rel}").upload_from_filename(str(pq))
+        uploaded += 1
+    logging.info("Uploaded %s Silver price Parquet files to gs://%s/silver/entsoe/%s", uploaded, gcs_bucket.name, config["entsoe"]["table_name"])

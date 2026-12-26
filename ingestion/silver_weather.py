@@ -1,3 +1,4 @@
+import argparse
 import logging
 import os
 from pathlib import Path
@@ -17,6 +18,10 @@ from common.file_config import (
 )
 from common.schema import WEATHER_SILVER_SCHEMA
 from google.cloud import storage
+
+parser = argparse.ArgumentParser()
+parser.add_argument("--skip-gcs", action="store_true", help="Save locally only, skip GCS upload")
+args = parser.parse_args()
 
 os.environ["PYSPARK_PYTHON"] = sys.executable
 os.environ["PYSPARK_DRIVER_PYTHON"] = sys.executable
@@ -130,10 +135,11 @@ partition_cols = config["weather"]["partition_cols"]
 weather_silver_df.coalesce(1).write.mode("overwrite").partitionBy(*partition_cols).format("parquet").save(str(out_dir))
 logging.info("Saved %s Silver weather records to %s", row_count, out_dir)
 
-gcs_bucket = storage.Client(project=GCP_PROJECT_ID).bucket(GCS_BUCKET_NAME)
-uploaded = 0
-for pq in sorted(out_dir.rglob("*.parquet")):
-    rel = pq.relative_to(out_dir).as_posix()
-    gcs_bucket.blob(f"silver/weather/{config['weather']['table_name']}/{rel}").upload_from_filename(str(pq))
-    uploaded += 1
-logging.info("Uploaded %s Silver weather Parquet files to gs://%s/silver/weather/%s", uploaded, gcs_bucket.name, config["weather"]["table_name"])
+if not args.skip_gcs:
+    gcs_bucket = storage.Client(project=GCP_PROJECT_ID).bucket(GCS_BUCKET_NAME)
+    uploaded = 0
+    for pq in sorted(out_dir.rglob("*.parquet")):
+        rel = pq.relative_to(out_dir).as_posix()
+        gcs_bucket.blob(f"silver/weather/{config['weather']['table_name']}/{rel}").upload_from_filename(str(pq))
+        uploaded += 1
+    logging.info("Uploaded %s Silver weather Parquet files to gs://%s/silver/weather/%s", uploaded, gcs_bucket.name, config["weather"]["table_name"])

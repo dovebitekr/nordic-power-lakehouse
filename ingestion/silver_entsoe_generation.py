@@ -2,6 +2,7 @@
 Transform Bronze ENTSO-E A73 (per-unit) and A75 (per-fuel-type) XML files
 into schema-enforced Silver Parquet tables and upload to GCS.
 """
+import argparse
 from datetime import datetime, timedelta, timezone
 import logging
 import os
@@ -131,6 +132,10 @@ def upload_directory_to_gcs(bucket, local_dir: Path, gcs_prefix: str) -> None:
 
 
 def main() -> None:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--skip-gcs", action="store_true",
+                        help="Save locally only, skip GCS upload")
+    args = parser.parse_args()
     spark = (
         SparkSession.builder
         .appName("Silver_ENTSOE_Generation")
@@ -141,9 +146,9 @@ def main() -> None:
         .config("spark.sql.session.timeZone", "UTC")
         .getOrCreate()
     )
-
-    gcs_client = storage.Client(project=GCP_PROJECT_ID)
-    gcs_bucket = gcs_client.bucket(GCS_BUCKET_NAME)
+    if not args.skip_gcs:
+        gcs_client = storage.Client(project=GCP_PROJECT_ID)
+        gcs_bucket = gcs_client.bucket(GCS_BUCKET_NAME)
 
     # Process A73 unit-level generation
     a73_bronze = BRONZE_DIR / "entsoe/unit_generation"
@@ -163,7 +168,8 @@ def main() -> None:
         part_cols = config["entsoe"]["datasets"]["unit_generation"]["partition_cols"]
         unit_df.coalesce(1).write.mode("overwrite").partitionBy(*part_cols).parquet(str(a73_out))
         logging.info("Saved %s Silver unit_generation rows to %s", unit_df.count(), a73_out)
-        upload_directory_to_gcs(gcs_bucket, a73_out, "silver/entsoe/unit_generation")
+        if not args.skip_gcs:
+            upload_directory_to_gcs(gcs_bucket, a73_out, "silver/entsoe/unit_generation")
     else:
         logging.warning("No A73 XML files found in %s", a73_bronze)
 
@@ -185,7 +191,8 @@ def main() -> None:
         part_cols = config["entsoe"]["datasets"]["fuel_generation"]["partition_cols"]
         fuel_df.coalesce(1).write.mode("overwrite").partitionBy(*part_cols).parquet(str(a75_out))
         logging.info("Saved %s Silver fuel_generation rows to %s", fuel_df.count(), a75_out)
-        upload_directory_to_gcs(gcs_bucket, a75_out, "silver/entsoe/fuel_generation")
+        if not args.skip_gcs:
+            upload_directory_to_gcs(gcs_bucket, a75_out, "silver/entsoe/fuel_generation")
     else:
         logging.warning("No A75 XML files found in %s", a75_bronze)
 
