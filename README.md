@@ -72,7 +72,7 @@ Rather than loading a static CSV, this project focuses on practical batch pipeli
 | **Infrastructure as Code** | Terraform | Provisions GCS bucket (`us-central1`), BigQuery dataset (`US`), and optional GCE VM (`start_up_script.sh`) |
 | **Data Lake** | Google Cloud Storage (GCS) | Stores raw JSON/XML (`bronze/`), reference CSVs (`resources/`), and cleaned Parquet (`silver/`) |
 | **Batch Processing** | Apache Spark (PySpark) | Enforces schemas, removes duplicates, and aligns timestamps to 15-min UTC & Helsinki time |
-| **Data Quality & CI** | `pytest` & GitHub Actions | Runs automated integrity checks (static/SQL checks on every push/PR in CI + Silver/physical cross-checks locally) |
+| **Data Quality & CI** | `pytest` & GitHub Actions | Runs 6 automated integrity checks on every push/PR in CI, including Silver/physical cross-checks on tiny synthetic fixtures (0 skipped) |
 | **Data Warehouse** | Google BigQuery | Stores partitioned/clustered Star Schema tables via idempotent `MERGE` and 3 analytical views |
 | **Orchestration** | Apache Airflow 2.9 (Docker) | Runs two-track DAGs (one-time initialisation + daily incremental batch) |
 | **BI & Visualisation** | Looker Studio | Live dashboard connected directly to BigQuery 360 views |
@@ -94,7 +94,9 @@ Rather than loading a static CSV, this project focuses on practical batch pipeli
 ├── resources/                         # 4 manually curated Dimension CSVs
 ├── media/                             # Architecture, Airflow, GCP & dashboard visuals
 └── tests/
-    └── test_pipeline_integrity.py     # 6 automated data quality tests
+    ├── test_pipeline_integrity.py     # 6 automated data quality tests (0 skipped in CI)
+    ├── make_silver_fixtures.py       # Builds tiny synthetic Silver Parquet so the Silver tests run in CI
+    └── test_dags.py                   # DAG smoke test (parses DAG files, checks dag_id; does not load Airflow)
 ```
 
 ---
@@ -119,7 +121,7 @@ Daily batch DAG running at 06:00 UTC:
 ![Airflow Batch DAG Success](media/airflow_dag_success.png)
 
 ### 4.3 Data Quality Gate (`pytest` + GitHub Actions CI)
-`tests/test_pipeline_integrity.py` runs 6 automated checks (static/config/SQL checks run on every push/PR in `.github/workflows/ci.yml`; Silver Parquet and physical cross-checks run locally where `data/silver/` is present):
+`tests/test_pipeline_integrity.py` runs 6 automated checks, all of them on every push/PR in `.github/workflows/ci.yml`. The 3 Silver/physical checks run on tiny synthetic fixtures built in CI (`tests/make_silver_fixtures.py`); they are synthetic data for CI only, not real generation data:
 1. Primary key uniqueness across all static Dimension CSVs.
 2. 100% foreign key match (`unit_mrid`, `entsoe_psr_code`, `city`, `region`).
 3. Non-negative values and zero duplicate rows in Silver unit Parquet.
@@ -185,9 +187,12 @@ The Looker Studio dashboard connects directly to `vw_unit_generation_360` and `v
 ![Looker Studio Dashboard](media/looker_studio_dashboard.png)
 
 Key metrics from the loaded **Nov 2025 – Jan 2026** winter dataset (92 days):
+- **Dataset scale**: 92 days × 96 intervals/day = **8,832** 15-min timestamps; **32** power units in the master table (**26** active), **15** PSR fuel codes, 28 cities, 19 regions.
+- **Expected Silver rows if complete**: A73 ≈ **229,632** (26 active units × 8,832 intervals); A75 ≈ **132,480** (15 PSR codes × 8,832). These are expected-complete counts, not measured row counts — actual BigQuery row counts are not recorded yet.
 - **23.7M MWh** total national generation and **2.2M t** estimated `CO₂` (~93 gCO₂/kWh average carbon intensity).
 - **Nuclear Baseload**: `Olkiluoto 3 B3`, `Olkiluoto 1 B1`, `Olkiluoto 2 B2`, and `Loviisa 2 G22` lead total winter output with high capacity factors.
 - **Market & Weather Context**: Average spot price was **68.6 €/MWh** at **4.4 m/s** average Vaasa wind speed, with low-wind cold spells (e.g. late Jan 2026) pushing prices above **200 €/MWh**.
+- **Not yet measured**: pipeline runtime and GCP cost for the 92-day load were not recorded. They will be measured on the next full run and added here — no runtime/cost figure is claimed until then.
 
 ---
 

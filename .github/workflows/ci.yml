@@ -17,9 +17,17 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: "3.11"
-      # Install testing dependencies
+      # Install the same dependencies as local runs, plus dev tools
       - name: Install dependencies
-        run: pip install pandas pyarrow numpy pytest pyyaml python-dateutil
+        run: |
+          pip install -r requirements.txt
+          pip install -r requirements-dev.txt
+      # Lint only the new test files for now: the existing codebase has
+      # 81 pre-existing ruff findings (mostly root-logger calls in
+      # ingestion/), tracked separately -- scoping wider would fail CI
+      # on code this PR does not touch.
+      - name: Lint
+        run: ruff check tests/make_silver_fixtures.py tests/test_dags.py
       # Check bash script syntax without executing it
       - name: Validate shell script syntax
         run: bash -n run_pipeline.sh
@@ -30,6 +38,14 @@ jobs:
           python -m py_compile ingestion/*.py
           python -m py_compile dags/*.py
           python -m py_compile tests/*.py
-      # Run data quality test suite
-      - name: Run pytest suite
-        run: pytest -v tests/test_pipeline_integrity.py
+      # Build tiny synthetic Silver fixtures so the Silver tests run instead of skipping
+      - name: Build tiny Silver fixtures (so Silver tests run, not skip)
+        run: python tests/make_silver_fixtures.py
+      # Run data quality test suite with coverage (first run records the baseline numbers)
+      - name: Run pytest suite with coverage
+        run: pytest -v --cov=ingestion --cov=common --cov-report=term-missing tests/
+      # A skipped test is a failure: if the fixtures did not make the Silver tests run, say so
+      - name: Fail if any test skipped
+        run: |
+          pytest -v tests/ 2>&1 | tee /tmp/pytest.log
+          if grep -q " skipped" /tmp/pytest.log; then echo "SKIPPED TESTS FOUND"; exit 1; fi
