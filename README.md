@@ -1,5 +1,7 @@
 # Nordic Power Lakehouse — Finland Power Generation Analytics
 
+[![CI](https://github.com/dovebitekr/nordic-power-lakehouse/actions/workflows/ci.yml/badge.svg)](https://github.com/dovebitekr/nordic-power-lakehouse/actions/workflows/ci.yml)
+[![Live Dashboard](https://img.shields.io/badge/Live%20Dashboard-GitHub%20Pages-2563EB?logo=plotly&logoColor=white)](https://dovebitekr.github.io/nordic-power-lakehouse/)
 ![Python](https://img.shields.io/badge/Python-3.11-3776AB?logo=python&logoColor=white)
 ![GCP](https://img.shields.io/badge/Google%20Cloud-GCS%20%7C%20BigQuery-4285F4?logo=googlecloud&logoColor=white)
 ![PySpark](https://img.shields.io/badge/Apache%20Spark-PySpark-E25A1C?logo=apachespark&logoColor=white)
@@ -182,17 +184,34 @@ Full table DDL and view SQL are in [`common/bq_queries.py`](common/bq_queries.py
 
 ## 6. Data Visualisation
 
-The Looker Studio dashboard connects directly to `vw_unit_generation_360` and `vw_fuel_generation_360` in BigQuery.
+You can open the [live interactive dashboard on GitHub Pages](https://dovebitekr.github.io/nordic-power-lakehouse/) directly in your browser. It has monthly filters, a map of Finnish power plants, a metadata browser, raw data previews, and CSV downloads.
+
+The Looker Studio dashboard below connects to `vw_unit_generation_360` and `vw_fuel_generation_360` in BigQuery.
 
 ![Looker Studio Dashboard](media/looker_studio_dashboard.png)
 
-Key metrics from the loaded **Nov 2025 – Jan 2026** winter dataset (92 days):
-- **Dataset scale**: 92 days × 96 intervals/day = **8,832** 15-min timestamps; **32** power units in the master table (**26** active), **15** PSR fuel codes, 28 cities, 19 regions.
-- **Expected Silver rows if complete**: A73 ≈ **229,632** (26 active units × 8,832 intervals); A75 ≈ **132,480** (15 PSR codes × 8,832). These are expected-complete counts, not measured row counts — actual BigQuery row counts are not recorded yet.
-- **23.7M MWh** total national generation and **2.2M t** estimated `CO₂` (~93 gCO₂/kWh average carbon intensity).
-- **Nuclear Baseload**: `Olkiluoto 3 B3`, `Olkiluoto 1 B1`, `Olkiluoto 2 B2`, and `Loviisa 2 G22` lead total winter output with high capacity factors.
-- **Market & Weather Context**: Average spot price was **68.6 €/MWh** at **4.4 m/s** average Vaasa wind speed, with low-wind cold spells (e.g. late Jan 2026) pushing prices above **200 €/MWh**.
-- **Not yet measured**: pipeline runtime and GCP cost for the 92-day load were not recorded. They will be measured on the next full run and added here — no runtime/cost figure is claimed until then.
+### Main findings (Nov 1, 2025 to Jan 30, 2026, 91 full winter days)
+
+Finland generated 23.40 TWh during these 91 winter days. Nuclear (38.6%) and clean renewables (52.5%) made up 91.1% of total output, while fossil fuels accounted for 6.1%. Average carbon intensity was 94.2 gCO2/kWh (2.21 Mt estimated CO2 using IPCC AR5 fuel factors).
+
+Olkiluoto 3 B3 (3.03 TWh, 94.3% average capacity factor), Olkiluoto 1 B1 (1.79 TWh, 100.3%), Olkiluoto 2 B2 (1.47 TWh, 82.3%), and Loviisa 1 and 2 (around 99%) supplied steady baseload power across the winter.
+
+Comparing the lowest 20% and highest 20% Vaasa wind speed intervals (15-minute data) shows how low wind changes emissions and prices:
+
+| Regime (Vaasa wind speed) | Avg wind | Wind share | Fossil share | Carbon intensity | Avg spot price |
+| :--- | :---: | :---: | :---: | :---: | :---: |
+| High wind (top 20%, >= 6.1 m/s) | 8.5 m/s | 43.5% | 2.1% | 57.3 gCO2/kWh | 16.8 EUR/MWh |
+| Low wind (bottom 20%, <= 2.5 m/s) | 1.9 m/s | 9.4% | 10.1% (4.8x) | 129.6 gCO2/kWh (2.3x) | 105.0 EUR/MWh (6.3x) |
+
+Local Silver Parquet row counts for this window are 256,792 rows for `unit_generation` (A73), 107,720 rows for `fuel_generation` (A75), 8,832 rows for `day_ahead_price` (A44), and 8,832 rows for `finnish_weather` (across 32 power units in the master table, 26 active, 15 PSR fuel codes, 28 cities, and 19 regions).
+
+### Limitations
+
+This dataset covers only 91 winter days (Nov 2025 to Jan 2026), when heating demand is high and solar output is near zero. Checking full seasonal changes, such as spring hydro snowmelt and summer solar generation, requires at least 12 months of data.
+
+ENTSO-E A73 allows only 1 day of data per API request, so backfilling a full year takes much longer than 3 months. Because of that time cost, this demo uses a 3-month winter window. The pipeline already uses 1-day chunking (`max_chunk_days: 1`) and BigQuery SQL `MERGE`, so longer backfills can be added without changing the code.
+
+Full end-to-end runtime and GCP cost for the 3-month cloud load were not measured formally and are left out here.
 
 ---
 
