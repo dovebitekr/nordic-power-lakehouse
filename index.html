@@ -1,0 +1,1116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Nordic Power Lakehouse | Finland Power &amp; Carbon Analytics</title>
+  <script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
+  <style>
+    :root {
+      --primary: #3b5bdb;
+      --primary-dark: #2f49c4;
+      --bg: #f5f7fb;
+      --card: #ffffff;
+      --sidebar: #ffffff;
+      --border: #e6ecf5;
+      --text: #1e293b;
+      --muted: #64748b;
+      --soft-blue: #eef2ff;
+      --soft-teal: #e6f7f5;
+      --soft-amber: #fff5e6;
+      --soft-rose: #fdf0f6;
+      --teal: #0ca678;
+      --amber: #f59f00;
+      --rose: #e64980;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      line-height: 1.5;
+      min-height: 100vh;
+    }
+
+    /* Top bar */
+    .topbar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 58px;
+      background: var(--primary);
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 24px 0 0;
+      z-index: 50;
+      box-shadow: 0 2px 8px rgba(30, 58, 138, 0.14);
+    }
+    .brand {
+      width: 236px;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 0 20px;
+      background: var(--primary-dark);
+      font-weight: 700;
+      font-size: 16px;
+      letter-spacing: -0.2px;
+    }
+    .brand-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: #74c0fc;
+      box-shadow: 0 0 0 4px rgba(116, 192, 252, 0.25);
+    }
+    .topbar-right {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-size: 13px;
+    }
+    .topbar-meta {
+      color: rgba(255, 255, 255, 0.85);
+      font-size: 12.5px;
+    }
+    .topbar-link {
+      color: #ffffff;
+      text-decoration: none;
+      background: rgba(255, 255, 255, 0.16);
+      padding: 6px 13px;
+      border-radius: 6px;
+      font-weight: 600;
+      font-size: 12.5px;
+    }
+    .topbar-link:hover { background: rgba(255, 255, 255, 0.25); }
+
+    /* Layout shell */
+    .shell {
+      display: flex;
+      padding-top: 58px;
+      min-height: 100vh;
+    }
+
+    /* Left Sidebar */
+    .sidebar {
+      width: 236px;
+      flex-shrink: 0;
+      background: var(--sidebar);
+      border-right: 1px solid var(--border);
+      padding: 20px 14px;
+      position: fixed;
+      top: 58px;
+      bottom: 0;
+      left: 0;
+      overflow-y: auto;
+    }
+    .sidebar-profile {
+      background: #f8faff;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+      margin-bottom: 20px;
+    }
+    .sidebar-profile .p-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text);
+    }
+    .sidebar-profile .p-sub {
+      font-size: 11.5px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+    .nav-group-label {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.7px;
+      color: #94a3b8;
+      padding: 0 12px;
+      margin: 16px 0 8px;
+    }
+    .side-btn {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: transparent;
+      border: none;
+      color: #475569;
+      font-size: 13.5px;
+      font-weight: 500;
+      padding: 10px 14px;
+      border-radius: 9px;
+      cursor: pointer;
+      text-align: left;
+      margin-bottom: 4px;
+      transition: all 0.15s ease;
+    }
+    .side-btn:hover {
+      background: #f1f5f9;
+      color: var(--text);
+    }
+    .side-btn.active {
+      background: var(--primary);
+      color: #ffffff;
+      font-weight: 600;
+      box-shadow: 0 4px 10px rgba(59, 91, 219, 0.25);
+    }
+    .side-icon {
+      width: 16px;
+      height: 16px;
+      flex-shrink: 0;
+      opacity: 0.85;
+    }
+    .side-btn.active .side-icon { opacity: 1; }
+    .side-sub-list {
+      padding-left: 12px;
+      margin-bottom: 6px;
+    }
+    .side-sub-btn {
+      width: 100%;
+      display: block;
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      font-size: 12.5px;
+      padding: 6px 12px;
+      border-radius: 6px;
+      cursor: pointer;
+      text-align: left;
+    }
+    .side-sub-btn:hover { color: var(--primary); background: #f8faff; }
+
+    /* Main Content */
+    .main {
+      margin-left: 236px;
+      width: calc(100% - 236px);
+      max-width: 1280px;
+      padding: 24px 26px 44px;
+      min-width: 0;
+    }
+    .card, .kpi, .mini-summary { min-width: 0; }
+    .page { display: none; }
+    .page.active { display: block; }
+
+    .page-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+    .page-header h1 {
+      font-size: 21px;
+      font-weight: 700;
+      color: var(--text);
+    }
+    .page-header p {
+      font-size: 13px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+    .pill-btn {
+      background: #ffffff;
+      color: var(--muted);
+      border: 1px solid var(--border);
+      padding: 7px 13px;
+      border-radius: 8px;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .pill-btn:hover { border-color: var(--primary); color: var(--primary); }
+    .pill-btn.active {
+      background: var(--primary);
+      color: #ffffff;
+      border-color: var(--primary);
+    }
+    .btn-csv {
+      background: #ffffff;
+      color: var(--teal);
+      border: 1px solid #b2f2e5;
+      padding: 7px 13px;
+      border-radius: 8px;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn-csv:hover { background: var(--soft-teal); }
+
+    .search-input {
+      background: #ffffff;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 12px;
+      font-size: 13px;
+      width: 240px;
+    }
+    .search-input:focus { outline: none; border-color: var(--primary); }
+
+    /* Pastel KPI Cards (Severny-inspired) */
+    .kpis {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 16px;
+      margin-bottom: 20px;
+    }
+    .kpi {
+      border-radius: 12px;
+      padding: 18px 20px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      border: 1px solid rgba(0,0,0,0.03);
+    }
+    .kpi.k-blue { background: var(--soft-blue); }
+    .kpi.k-teal { background: var(--soft-teal); }
+    .kpi.k-amber { background: var(--soft-amber); }
+    .kpi.k-rose { background: var(--soft-rose); }
+
+    .kpi-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+    }
+    .kpi-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #ffffff;
+      font-weight: 700;
+      font-size: 16px;
+    }
+    .k-blue .kpi-icon { background: var(--primary); }
+    .k-teal .kpi-icon { background: var(--teal); }
+    .k-amber .kpi-icon { background: var(--amber); }
+    .k-rose .kpi-icon { background: var(--rose); }
+
+    .kpi-tag {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: #475569;
+    }
+    .kpi-value {
+      font-size: 26px;
+      font-weight: 700;
+      color: var(--text);
+      letter-spacing: -0.4px;
+    }
+    .kpi-label {
+      font-size: 12.5px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    /* Cards & Grids */
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px 20px;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.03);
+    }
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-bottom: 12px;
+      gap: 10px;
+    }
+    .card-title {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text);
+    }
+    .card-sub {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .row-2col {
+      display: grid;
+      grid-template-columns: 62% 38%;
+      gap: 18px;
+      margin-bottom: 18px;
+    }
+    .row-2col-map {
+      display: grid;
+      grid-template-columns: 38% 62%;
+      gap: 18px;
+      margin-bottom: 18px;
+    }
+    .row-3col {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+      margin-bottom: 18px;
+    }
+
+    .mini-summary {
+      border-radius: 12px;
+      padding: 16px 18px;
+      border: 1px solid var(--border);
+      background: #ffffff;
+    }
+    .mini-summary h3 {
+      font-size: 14px;
+      font-weight: 700;
+      margin-bottom: 8px;
+      color: var(--text);
+    }
+    .mini-summary ul {
+      padding-left: 16px;
+      font-size: 12.5px;
+      color: #475569;
+    }
+    .mini-summary li { margin-bottom: 5px; }
+    .mini-summary li:last-child { margin-bottom: 0; }
+    .mini-summary.s1 { border-top: 3px solid var(--primary); }
+    .mini-summary.s2 { border-top: 3px solid var(--teal); }
+    .mini-summary.s3 { border-top: 3px solid var(--amber); }
+
+    /* Tables */
+    .table-scroll {
+      overflow-x: auto;
+      max-height: 620px;
+      overflow-y: auto;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+    th {
+      text-align: left;
+      color: var(--muted);
+      font-weight: 600;
+      font-size: 12px;
+      padding: 10px 10px;
+      border-bottom: 1px solid var(--border);
+      background: #ffffff;
+      position: sticky;
+      top: 0;
+      white-space: nowrap;
+    }
+    td {
+      padding: 10px 10px;
+      border-bottom: 1px solid #f1f5f9;
+      color: var(--text);
+      white-space: nowrap;
+    }
+    tr:hover td { background: #f8faff; }
+    tr:last-child td { border-bottom: none; }
+    .num { text-align: right; font-variant-numeric: tabular-nums; }
+
+    .bar-wrap { display: flex; align-items: center; justify-content: flex-end; gap: 8px; }
+    .bar-bg { width: 64px; height: 6px; background: #eef2f7; border-radius: 4px; overflow: hidden; }
+    .bar-fill { height: 100%; border-radius: 4px; background: var(--primary); }
+
+    .dot {
+      display: inline-block;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      margin-right: 6px;
+    }
+    .dot-Nuclear { background: #3b5bdb; }
+    .dot-Clean { background: #0ca678; }
+    .dot-Fossil { background: #f59f00; }
+    .dot-Other { background: #94a3b8; }
+
+    .badge-mult {
+      display: inline-block;
+      margin-left: 6px;
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-size: 11px;
+      font-weight: 700;
+      background: #fff3bf;
+      color: #b45309;
+    }
+    .meta-desc {
+      font-size: 13px;
+      color: var(--muted);
+      margin-bottom: 12px;
+    }
+
+    @media (max-width: 1024px) {
+      .sidebar { display: none; }
+      .main { margin-left: 0; padding: 18px; }
+      .kpis { grid-template-columns: repeat(2, 1fr); }
+      .row-2col, .row-2col-map, .row-3col { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Top Navigation Bar -->
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-dot"></span>
+      <span>Nordic Power</span>
+    </div>
+    <div class="topbar-right">
+      <span class="topbar-meta">Finland Grid (FI) &middot; Nov 2025 to Jan 2026</span>
+      <a class="topbar-link" href="https://github.com/dovebitekr/nordic-power-lakehouse" target="_blank" rel="noopener">GitHub Repo</a>
+    </div>
+  </header>
+
+  <div class="shell">
+    <!-- Left Sidebar -->
+    <aside class="sidebar">
+      <div class="sidebar-profile">
+        <div class="p-title">Finland Lakehouse</div>
+        <div class="p-sub">ENTSO-E &amp; Open-Meteo</div>
+      </div>
+
+      <div class="nav-group-label">Dashboard</div>
+      <button class="side-btn active" data-page="overview">
+        <svg class="side-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+        Overview
+      </button>
+
+      <div class="nav-group-label">Data Explorer</div>
+      <button class="side-btn" data-page="metadata">
+        <svg class="side-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h10"/></svg>
+        Metadata Tables
+      </button>
+      <div class="side-sub-list">
+        <button class="side-sub-btn" data-jump-meta="units">Power Units (32)</button>
+        <button class="side-sub-btn" data-jump-meta="fuels">Fuel &amp; CO2 Factors (15)</button>
+        <button class="side-sub-btn" data-jump-meta="cities">Finnish Cities (28)</button>
+        <button class="side-sub-btn" data-jump-meta="regions">Finnish Regions (19)</button>
+      </div>
+
+      <button class="side-btn" data-page="raw">
+        <svg class="side-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/><path d="M3 12c0 1.66 4 3 9 3s9-1.34 9-3"/></svg>
+        Raw Data
+      </button>
+      <div class="side-sub-list">
+        <button class="side-sub-btn" data-jump-raw="daily">Daily Summary (91)</button>
+        <button class="side-sub-btn" data-jump-raw="fuel_15m">15-min Fuel Mix</button>
+        <button class="side-sub-btn" data-jump-raw="unit_15m">15-min Power Units</button>
+        <button class="side-sub-btn" data-jump-raw="price_weather_15m">15-min Price &amp; Weather</button>
+      </div>
+    </aside>
+
+    <!-- Main Area -->
+    <div class="main">
+
+      <!-- PAGE 1: OVERVIEW -->
+      <main id="page-overview" class="page active">
+        <div class="page-header">
+          <div>
+            <h1>Finland Power Generation &amp; Carbon Analytics</h1>
+            <p>91 winter days (Nov 1, 2025 to Jan 30, 2026) &middot; 15-minute ENTSO-E and Open-Meteo data</p>
+          </div>
+          <div class="controls">
+            <button class="pill-btn active" data-period="ALL">All 91 Days</button>
+            <button class="pill-btn" data-period="2025-11">Nov 2025</button>
+            <button class="pill-btn" data-period="2025-12">Dec 2025</button>
+            <button class="pill-btn" data-period="2026-01">Jan 2026</button>
+            <button class="btn-csv" id="btn-csv-overview">&#8681; Download CSV</button>
+          </div>
+        </div>
+
+        <!-- 4 Pastel KPI Cards -->
+        <section class="kpis">
+          <div class="kpi k-blue">
+            <div class="kpi-top">
+              <div class="kpi-icon">&#9889;</div>
+              <span class="kpi-tag" id="kpi-gen-sub">91 days</span>
+            </div>
+            <div class="kpi-value" id="kpi-gen">0</div>
+            <div class="kpi-label">Total Generation</div>
+          </div>
+
+          <div class="kpi k-teal">
+            <div class="kpi-top">
+              <div class="kpi-icon">&#10003;</div>
+              <span class="kpi-tag" id="kpi-zero-sub">Nuclear + Clean</span>
+            </div>
+            <div class="kpi-value" id="kpi-zero">0%</div>
+            <div class="kpi-label">Zero-Carbon Share</div>
+          </div>
+
+          <div class="kpi k-amber">
+            <div class="kpi-top">
+              <div class="kpi-icon">CO₂</div>
+              <span class="kpi-tag" id="kpi-ci-sub">IPCC AR5</span>
+            </div>
+            <div class="kpi-value" id="kpi-ci">0</div>
+            <div class="kpi-label">Average Carbon Intensity</div>
+          </div>
+
+          <div class="kpi k-rose">
+            <div class="kpi-top">
+              <div class="kpi-icon">&euro;</div>
+              <span class="kpi-tag" id="kpi-price-sub">Vaasa wind</span>
+            </div>
+            <div class="kpi-value" id="kpi-price">0</div>
+            <div class="kpi-label">Average Spot Price</div>
+          </div>
+        </section>
+
+        <!-- Row 1: Fuel Mix Area + Fuel Share Donut -->
+        <section class="row-2col">
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">National Generation Mix (Daily MWh)</div>
+              <div class="card-sub">Click a fuel in the legend to hide or show</div>
+            </div>
+            <div id="chart-mix" style="height: 275px;"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">Generation Share by Fuel</div>
+              <div class="card-sub">Selected period total</div>
+            </div>
+            <div id="chart-donut" style="height: 275px;"></div>
+          </div>
+        </section>
+
+        <!-- Row 2: Finland Map + Spot Price & Wind -->
+        <section class="row-2col-map">
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">Power Plants (&ge;100 MW)</div>
+              <div class="card-sub">Hover for unit output</div>
+            </div>
+            <div id="chart-map" style="height: 360px;"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">Spot Price, Vaasa Wind Speed &amp; Carbon Intensity</div>
+              <div class="card-sub">Daily averages</div>
+            </div>
+            <div id="chart-price-wind" style="height: 360px;"></div>
+          </div>
+        </section>
+
+        <!-- Row 3: 3-column 10-Second Summary -->
+        <section class="row-3col">
+          <div class="mini-summary s1">
+            <h3>Main Takeaways</h3>
+            <ul>
+              <li>Finland generated 23.40 TWh in 91 winter days, with 91.1% from nuclear and clean sources (94.2 gCO2/kWh).</li>
+              <li>In low-wind hours (bottom 20%, &le;2.5 m/s), fossil share rises 4.8x, carbon intensity rises 2.3x, and prices rise 6.3x.</li>
+              <li>Olkiluoto 3, Olkiluoto 1, and Loviisa ran at 94% to 100% average capacity factor.</li>
+            </ul>
+          </div>
+
+          <div class="mini-summary s2">
+            <h3>Why This Project Exists</h3>
+            <ul>
+              <li>Public Finnish power data is split across separate ENTSO-E XML feeds and weather JSON APIs with different limits and delays.</li>
+              <li>The pipeline cleans and joins these feeds into one BigQuery Star Schema with pytest checks (100% FK match, 0 duplicates, nuclear cross-check under 1%).</li>
+              <li>MWh uses 15-min intervals (MW &times; 0.25); CO2 uses IPCC AR5 median fuel factors.</li>
+            </ul>
+          </div>
+
+          <div class="mini-summary s3">
+            <h3>Limitations</h3>
+            <ul>
+              <li>This view covers 91 winter days only (Nov 2025 to Jan 2026), when heating demand is high and solar output is near zero.</li>
+              <li>Full seasonal trends (spring snowmelt hydro and summer solar) need at least 12 months of data.</li>
+              <li>ENTSO-E A73 allows only 1 day per API request, so a 1-year backfill takes longer. The chunked pipeline and SQL MERGE support adding more months over time.</li>
+            </ul>
+          </div>
+        </section>
+
+        <!-- Row 4: Wind Comparison + Top 10 Units Table -->
+        <section class="row-2col-map">
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">Low Wind vs High Wind</div>
+              <div class="card-sub" id="regime-sub"></div>
+            </div>
+            <table>
+              <thead>
+                <tr>
+                  <th>Metric (15-min)</th>
+                  <th class="num">High Wind</th>
+                  <th class="num">Low Wind</th>
+                </tr>
+              </thead>
+              <tbody id="regime-body"></tbody>
+            </table>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">Top 10 Active Power Units</div>
+              <div class="card-sub">Sorted by generation (MWh)</div>
+            </div>
+            <div class="table-scroll">
+              <table>
+                <thead>
+                  <tr>
+                    <th>#</th>
+                    <th>Power Unit</th>
+                    <th>City</th>
+                    <th>Fuel</th>
+                    <th class="num">Generation (MWh)</th>
+                    <th class="num">Capacity Factor</th>
+                    <th class="num">Est. CO2 (t)</th>
+                  </tr>
+                </thead>
+                <tbody id="units-body"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <!-- PAGE 2: METADATA TABLES -->
+      <section id="page-metadata" class="page">
+        <div class="page-header">
+          <div>
+            <h1>Metadata Tables</h1>
+            <p>Curated static reference CSVs stored in resources/ and loaded as BigQuery Dimensions</p>
+          </div>
+          <div class="controls">
+            <input type="text" class="search-input" id="meta-search" placeholder="Search rows..." />
+            <button class="btn-csv" id="btn-csv-meta">&#8681; Download CSV</button>
+          </div>
+        </div>
+        <div class="controls" id="meta-subtabs" style="margin-bottom: 14px;"></div>
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title" id="meta-title"></div>
+            <div class="card-sub" id="meta-count"></div>
+          </div>
+          <p class="meta-desc" id="meta-desc"></p>
+          <div class="table-scroll">
+            <table>
+              <thead id="meta-thead"></thead>
+              <tbody id="meta-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- PAGE 3: RAW DATA -->
+      <section id="page-raw" class="page">
+        <div class="page-header">
+          <div>
+            <h1>Raw &amp; Silver Data Explorer</h1>
+            <p>Full 91-day summary and latest 15-minute Silver Parquet samples</p>
+          </div>
+          <div class="controls">
+            <input type="text" class="search-input" id="raw-search" placeholder="Search rows..." />
+            <button class="btn-csv" id="btn-csv-raw">&#8681; Download CSV</button>
+          </div>
+        </div>
+        <div class="controls" id="raw-subtabs" style="margin-bottom: 14px;"></div>
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title" id="raw-title"></div>
+            <div class="card-sub" id="raw-count"></div>
+          </div>
+          <p class="meta-desc" id="raw-desc"></p>
+          <div class="table-scroll">
+            <table>
+              <thead id="raw-thead"></thead>
+              <tbody id="raw-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+    </div>
+  </div>
+
+<script>
+const DATA = {"daily":[{"date":"2025-11-01","month":"2025-11","total_mwh":174111.0,"co2_tonnes":13388.1,"nuclear_mwh":92136.2,"clean_mwh":72831.3,"fossil_mwh":4080.5,"avg_price":53.42,"avg_wind":2.38,"avg_temp":7.28,"carbon_intensity":76.9,"Nuclear":92136.2,"Wind":9614.1,"Hydro":39446.4,"Biomass":22365.0,"Fossil Gas":325.1,"Others":10224.3},{"date":"2025-11-02","month":"2025-11","total_mwh":249254.4,"co2_tonnes":13736.0,"nuclear_mwh":100423.9,"clean_mwh":139810.1,"fossil_mwh":3517.2,"avg_price":6.38,"avg_wind":4.7,"avg_temp":8.5,"carbon_intensity":55.1,"Nuclear":100423.9,"Wind":85119.2,"Hydro":31863.9,"Biomass":22400.0,"Fossil Gas":351.3,"Others":9096.0},{"date":"2025-11-03","month":"2025-11","total_mwh":221990.6,"co2_tonnes":13505.4,"nuclear_mwh":100346.8,"clean_mwh":112577.7,"fossil_mwh":3533.4,"avg_price":25.53,"avg_wind":4.59,"avg_temp":9.47,"carbon_intensity":60.8,"Nuclear":100346.8,"Wind":52942.2,"Hydro":36281.1,"Biomass":22409.6,"Fossil Gas":349.1,"Others":9661.8},{"date":"2025-11-04","month":"2025-11","total_mwh":251871.9,"co2_tonnes":12067.7,"nuclear_mwh":89285.6,"clean_mwh":154444.0,"fossil_mwh":3009.2,"avg_price":3.04,"avg_wind":6.9,"avg_temp":8.92,"carbon_intensity":47.9,"Nuclear":89285.6,"Wind":109943.6,"Hydro":25281.5,"Biomass":18028.4,"Fossil Gas":333.0,"Others":8999.8},{"date":"2025-11-05","month":"2025-11","total_mwh":242300.5,"co2_tonnes":10939.4,"nuclear_mwh":93944.7,"clean_mwh":140903.2,"fossil_mwh":3025.3,"avg_price":8.11,"avg_wind":4.2,"avg_temp":11.01,"carbon_intensity":45.1,"Nuclear":93944.7,"Wind":97399.5,"Hydro":28311.5,"Biomass":14387.5,"Fossil Gas":327.0,"Others":7930.2},{"date":"2025-11-06","month":"2025-11","total_mwh":229479.7,"co2_tonnes":11877.2,"nuclear_mwh":100205.3,"clean_mwh":121139.1,"fossil_mwh":3308.7,"avg_price":21.38,"avg_wind":4.51,"avg_temp":10.91,"carbon_intensity":51.8,"Nuclear":100205.3,"Wind":71237.3,"Hydro":31623.5,"Biomass":17052.0,"Fossil Gas":349.2,"Others":9012.4},{"date":"2025-11-07","month":"2025-11","total_mwh":197409.6,"co2_tonnes":13795.2,"nuclear_mwh":101033.2,"clean_mwh":86053.5,"fossil_mwh":4495.0,"avg_price":59.34,"avg_wind":1.67,"avg_temp":10.64,"carbon_intensity":69.9,"Nuclear":101033.2,"Wind":21928.3,"Hydro":42810.1,"Biomass":19474.0,"Fossil Gas":340.7,"Others":11823.3},{"date":"2025-11-08","month":"2025-11","total_mwh":192150.1,"co2_tonnes":13372.1,"nuclear_mwh":101034.2,"clean_mwh":81380.9,"fossil_mwh":4311.6,"avg_price":46.0,"avg_wind":2.68,"avg_temp":9.48,"carbon_intensity":69.6,"Nuclear":101034.2,"Wind":22480.8,"Hydro":37514.0,"Biomass":19892.5,"Fossil Gas":381.8,"Others":10846.8},{"date":"2025-11-09","month":"2025-11","total_mwh":215882.7,"co2_tonnes":12898.9,"nuclear_mwh":101000.3,"clean_mwh":105467.0,"fossil_mwh":3923.5,"avg_price":28.16,"avg_wind":3.25,"avg_temp":8.39,"carbon_intensity":59.7,"Nuclear":101000.3,"Wind":51388.9,"Hydro":34855.7,"Biomass":18278.4,"Fossil Gas":388.8,"Others":9970.5},{"date":"2025-11-10","month":"2025-11","total_mwh":216477.4,"co2_tonnes":21891.1,"nuclear_mwh":101061.2,"clean_mwh":94020.0,"fossil_mwh":15140.3,"avg_price":79.38,"avg_wind":1.45,"avg_temp":5.54,"carbon_intensity":101.1,"Nuclear":101061.2,"Wind":23276.1,"Hydro":43916.6,"Biomass":24754.6,"Fossil Gas":8394.1,"Others":15074.9},{"date":"2025-11-11","month":"2025-11","total_mwh":228698.5,"co2_tonnes":17671.6,"nuclear_mwh":101044.3,"clean_mwh":115806.6,"fossil_mwh":6618.0,"avg_price":62.65,"avg_wind":3.73,"avg_temp":6.27,"carbon_intensity":77.3,"Nuclear":101044.3,"Wind":41871.4,"Hydro":44675.8,"Biomass":26786.2,"Fossil Gas":518.3,"Others":13802.5},{"date":"2025-11-12","month":"2025-11","total_mwh":295195.3,"co2_tonnes":13916.9,"nuclear_mwh":95217.8,"clean_mwh":191364.0,"fossil_mwh":3683.7,"avg_price":6.25,"avg_wind":7.99,"avg_temp":8.44,"carbon_intensity":47.1,"Nuclear":95217.9,"Wind":139365.7,"Hydro":29636.7,"Biomass":21369.2,"Fossil Gas":435.2,"Others":9170.7},{"date":"2025-11-13","month":"2025-11","total_mwh":271094.0,"co2_tonnes":13725.1,"nuclear_mwh":94728.7,"clean_mwh":167454.5,"fossil_mwh":3780.7,"avg_price":9.86,"avg_wind":7.5,"avg_temp":9.0,"carbon_intensity":50.6,"Nuclear":94728.7,"Wind":120369.7,"Hydro":24905.2,"Biomass":21463.2,"Fossil Gas":533.4,"Others":9093.8},{"date":"2025-11-14","month":"2025-11","total_mwh":257500.9,"co2_tonnes":16511.7,"nuclear_mwh":100089.2,"clean_mwh":146368.3,"fossil_mwh":5698.8,"avg_price":41.89,"avg_wind":4.62,"avg_temp":2.74,"carbon_intensity":64.1,"Nuclear":100089.2,"Wind":82083.1,"Hydro":37679.1,"Biomass":24741.5,"Fossil Gas":607.7,"Others":12300.3},{"date":"2025-11-15","month":"2025-11","total_mwh":278324.6,"co2_tonnes":13794.9,"nuclear_mwh":94865.4,"clean_mwh":174489.9,"fossil_mwh":4039.1,"avg_price":6.73,"avg_wind":7.79,"avg_temp":0.89,"carbon_intensity":49.6,"Nuclear":94865.4,"Wind":126041.6,"Hydro":27050.6,"Biomass":20555.5,"Fossil Gas":607.5,"Others":9203.9},{"date":"2025-11-16","month":"2025-11","total_mwh":218672.1,"co2_tonnes":16281.1,"nuclear_mwh":100793.6,"clean_mwh":106956.1,"fossil_mwh":5489.8,"avg_price":36.12,"avg_wind":3.31,"avg_temp":4.93,"carbon_intensity":74.5,"Nuclear":100793.6,"Wind":43553.9,"Hydro":34909.5,"Biomass":26837.0,"Fossil Gas":609.1,"Others":11968.9},{"date":"2025-11-17","month":"2025-11","total_mwh":210131.0,"co2_tonnes":26362.6,"nuclear_mwh":101188.4,"clean_mwh":83150.3,"fossil_mwh":19704.2,"avg_price":78.87,"avg_wind":2.8,"avg_temp":3.01,"carbon_intensity":125.5,"Nuclear":101188.4,"Wind":6478.2,"Hydro":42200.6,"Biomass":31758.4,"Fossil Gas":11092.9,"Others":17412.5},{"date":"2025-11-18","month":"2025-11","total_mwh":218301.3,"co2_tonnes":29698.1,"nuclear_mwh":101185.8,"clean_mwh":85645.4,"fossil_mwh":25615.5,"avg_price":109.31,"avg_wind":2.6,"avg_temp":-1.11,"carbon_intensity":136.0,"Nuclear":101185.8,"Wind":5296.7,"Hydro":44793.8,"Biomass":32778.0,"Fossil Gas":16198.9,"Others":18048.2},{"date":"2025-11-19","month":"2025-11","total_mwh":248985.8,"co2_tonnes":31270.3,"nuclear_mwh":101269.5,"clean_mwh":114986.3,"fossil_mwh":26481.8,"avg_price":121.28,"avg_wind":1.71,"avg_temp":-2.91,"carbon_intensity":125.6,"Nuclear":101269.5,"Wind":32469.0,"Hydro":45217.0,"Biomass":34507.2,"Fossil Gas":16496.4,"Others":19026.7},{"date":"2025-11-20","month":"2025-11","total_mwh":276720.2,"co2_tonnes":30460.4,"nuclear_mwh":101284.3,"clean_mwh":145480.3,"fossil_mwh":24409.1,"avg_price":124.84,"avg_wind":3.76,"avg_temp":2.48,"carbon_intensity":110.1,"Nuclear":101284.3,"Wind":63704.5,"Hydro":45179.2,"Biomass":34103.7,"Fossil Gas":14017.7,"Others":18430.9},{"date":"2025-11-21","month":"2025-11","total_mwh":235755.9,"co2_tonnes":30620.0,"nuclear_mwh":101310.2,"clean_mwh":102217.7,"fossil_mwh":25995.6,"avg_price":142.51,"avg_wind":3.12,"avg_temp":2.3,"carbon_intensity":129.9,"Nuclear":101310.2,"Wind":24453.7,"Hydro":42020.0,"Biomass":33203.6,"Fossil Gas":15828.7,"Others":18939.7},{"date":"2025-11-22","month":"2025-11","total_mwh":277653.2,"co2_tonnes":16968.0,"nuclear_mwh":100802.8,"clean_mwh":165078.5,"fossil_mwh":6071.9,"avg_price":29.39,"avg_wind":6.21,"avg_temp":1.57,"carbon_intensity":61.1,"Nuclear":100802.8,"Wind":111541.1,"Hydro":26685.0,"Biomass":25969.0,"Fossil Gas":952.4,"Others":11703.0},{"date":"2025-11-23","month":"2025-11","total_mwh":244977.0,"co2_tonnes":17558.4,"nuclear_mwh":101311.8,"clean_mwh":131072.0,"fossil_mwh":6885.4,"avg_price":52.23,"avg_wind":3.51,"avg_temp":6.05,"carbon_intensity":71.7,"Nuclear":101311.8,"Wind":69777.2,"Hydro":34301.2,"Biomass":25255.0,"Fossil Gas":590.9,"Others":13740.9},{"date":"2025-11-24","month":"2025-11","total_mwh":229940.2,"co2_tonnes":28193.7,"nuclear_mwh":101212.6,"clean_mwh":101382.0,"fossil_mwh":21030.5,"avg_price":110.96,"avg_wind":3.98,"avg_temp":3.9,"carbon_intensity":122.6,"Nuclear":101212.6,"Wind":28588.7,"Hydro":38822.7,"Biomass":31453.1,"Fossil Gas":10093.2,"Others":19769.9},{"date":"2025-11-25","month":"2025-11","total_mwh":258156.8,"co2_tonnes":33670.9,"nuclear_mwh":100593.1,"clean_mwh":123078.8,"fossil_mwh":28146.3,"avg_price":118.16,"avg_wind":3.2,"avg_temp":0.23,"carbon_intensity":130.4,"Nuclear":100593.1,"Wind":46663.1,"Hydro":40151.6,"Biomass":33720.0,"Fossil Gas":14241.9,"Others":22787.1},{"date":"2025-11-26","month":"2025-11","total_mwh":278820.8,"co2_tonnes":18286.0,"nuclear_mwh":98561.2,"clean_mwh":167047.7,"fossil_mwh":7494.8,"avg_price":25.45,"avg_wind":3.67,"avg_temp":-1.56,"carbon_intensity":65.6,"Nuclear":98561.2,"Wind":108081.9,"Hydro":31685.8,"Biomass":26023.0,"Fossil Gas":1723.1,"Others":12745.9},{"date":"2025-11-27","month":"2025-11","total_mwh":303383.2,"co2_tonnes":15377.8,"nuclear_mwh":95026.5,"clean_mwh":198549.3,"fossil_mwh":4977.4,"avg_price":4.64,"avg_wind":7.3,"avg_temp":0.96,"carbon_intensity":50.7,"Nuclear":95026.6,"Wind":149026.2,"Hydro":25970.6,"Biomass":23190.4,"Fossil Gas":909.0,"Others":9260.5},{"date":"2025-11-28","month":"2025-11","total_mwh":287810.2,"co2_tonnes":14235.3,"nuclear_mwh":92778.2,"clean_mwh":186052.5,"fossil_mwh":3765.3,"avg_price":3.33,"avg_wind":7.86,"avg_temp":6.48,"carbon_intensity":49.5,"Nuclear":92778.2,"Wind":138990.4,"Hydro":23719.8,"Biomass":23140.1,"Fossil Gas":584.3,"Others":8597.5},{"date":"2025-11-29","month":"2025-11","total_mwh":280760.3,"co2_tonnes":13772.6,"nuclear_mwh":86845.7,"clean_mwh":185456.2,"fossil_mwh":3557.6,"avg_price":0.98,"avg_wind":10.58,"avg_temp":6.68,"carbon_intensity":49.1,"Nuclear":86845.7,"Wind":139649.6,"Hydro":22540.7,"Biomass":22992.7,"Fossil Gas":598.2,"Others":8133.4},{"date":"2025-11-30","month":"2025-11","total_mwh":259411.4,"co2_tonnes":14329.4,"nuclear_mwh":97752.0,"clean_mwh":152429.3,"fossil_mwh":4000.1,"avg_price":23.54,"avg_wind":4.6,"avg_temp":6.62,"carbon_intensity":55.2,"Nuclear":97752.0,"Wind":96427.1,"Hydro":31560.0,"Biomass":23309.6,"Fossil Gas":607.4,"Others":9755.3},{"date":"2025-12-01","month":"2025-12","total_mwh":265884.4,"co2_tonnes":15741.3,"nuclear_mwh":101378.5,"clean_mwh":154727.3,"fossil_mwh":4808.3,"avg_price":52.93,"avg_wind":3.73,"avg_temp":4.84,"carbon_intensity":59.2,"Nuclear":101378.5,"Wind":90076.3,"Hydro":37047.4,"Biomass":25931.4,"Fossil Gas":604.0,"Others":10846.8},{"date":"2025-12-02","month":"2025-12","total_mwh":262557.5,"co2_tonnes":15536.1,"nuclear_mwh":101334.2,"clean_mwh":150845.4,"fossil_mwh":5337.8,"avg_price":43.7,"avg_wind":5.89,"avg_temp":6.03,"carbon_intensity":59.2,"Nuclear":101334.2,"Wind":92072.4,"Hydro":32180.5,"Biomass":25212.3,"Fossil Gas":1532.9,"Others":10225.3},{"date":"2025-12-03","month":"2025-12","total_mwh":290735.5,"co2_tonnes":13824.1,"nuclear_mwh":101335.6,"clean_mwh":180693.8,"fossil_mwh":3741.7,"avg_price":18.92,"avg_wind":6.78,"avg_temp":5.05,"carbon_intensity":47.5,"Nuclear":101335.6,"Wind":124019.4,"Hydro":34838.5,"Biomass":21026.3,"Fossil Gas":602.9,"Others":8912.9},{"date":"2025-12-04","month":"2025-12","total_mwh":260110.1,"co2_tonnes":23600.7,"nuclear_mwh":101390.8,"clean_mwh":136429.9,"fossil_mwh":17489.3,"avg_price":96.17,"avg_wind":3.75,"avg_temp":3.63,"carbon_intensity":90.7,"Nuclear":101390.8,"Wind":58973.9,"Hydro":45861.9,"Biomass":29825.7,"Fossil Gas":11310.0,"Others":12747.7},{"date":"2025-12-05","month":"2025-12","total_mwh":223988.2,"co2_tonnes":26989.6,"nuclear_mwh":101053.8,"clean_mwh":96489.8,"fossil_mwh":20811.3,"avg_price":119.52,"avg_wind":2.33,"avg_temp":5.21,"carbon_intensity":120.5,"Nuclear":101053.8,"Wind":12847.3,"Hydro":47911.4,"Biomass":33584.6,"Fossil Gas":12614.3,"Others":15976.8},{"date":"2025-12-06","month":"2025-12","total_mwh":245369.5,"co2_tonnes":15658.4,"nuclear_mwh":101476.2,"clean_mwh":133994.6,"fossil_mwh":4812.0,"avg_price":29.16,"avg_wind":5.04,"avg_temp":5.59,"carbon_intensity":63.8,"Nuclear":101476.2,"Wind":65149.0,"Hydro":41500.3,"Biomass":26651.2,"Fossil Gas":829.3,"Others":9763.6},{"date":"2025-12-07","month":"2025-12","total_mwh":292362.0,"co2_tonnes":15881.5,"nuclear_mwh":101503.9,"clean_mwh":181377.9,"fossil_mwh":4652.8,"avg_price":22.57,"avg_wind":5.32,"avg_temp":4.24,"carbon_intensity":54.3,"Nuclear":101503.9,"Wind":114276.9,"Hydro":40662.1,"Biomass":25891.3,"Fossil Gas":604.4,"Others":9423.4},{"date":"2025-12-08","month":"2025-12","total_mwh":252771.5,"co2_tonnes":17124.0,"nuclear_mwh":101501.8,"clean_mwh":140238.6,"fossil_mwh":5878.0,"avg_price":44.98,"avg_wind":3.55,"avg_temp":3.88,"carbon_intensity":67.7,"Nuclear":101501.9,"Wind":70456.4,"Hydro":40520.6,"Biomass":27885.3,"Fossil Gas":840.6,"Others":11566.7},{"date":"2025-12-09","month":"2025-12","total_mwh":216784.3,"co2_tonnes":21401.8,"nuclear_mwh":101454.2,"clean_mwh":97764.1,"fossil_mwh":11923.1,"avg_price":71.52,"avg_wind":2.75,"avg_temp":5.81,"carbon_intensity":98.7,"Nuclear":101454.2,"Wind":18164.4,"Hydro":47629.0,"Biomass":29993.7,"Fossil Gas":4210.4,"Others":15332.7},{"date":"2025-12-10","month":"2025-12","total_mwh":216449.7,"co2_tonnes":17511.6,"nuclear_mwh":100731.8,"clean_mwh":103940.3,"fossil_mwh":6112.3,"avg_price":42.35,"avg_wind":3.38,"avg_temp":3.66,"carbon_intensity":80.9,"Nuclear":100731.8,"Wind":28097.1,"Hydro":45023.0,"Biomass":29063.6,"Fossil Gas":776.2,"Others":12758.0},{"date":"2025-12-11","month":"2025-12","total_mwh":217676.0,"co2_tonnes":18144.0,"nuclear_mwh":101457.3,"clean_mwh":103832.2,"fossil_mwh":7464.1,"avg_price":45.74,"avg_wind":3.05,"avg_temp":6.67,"carbon_intensity":83.4,"Nuclear":101457.2,"Wind":29080.1,"Hydro":44969.2,"Biomass":28066.2,"Fossil Gas":1333.3,"Others":12770.0},{"date":"2025-12-12","month":"2025-12","total_mwh":264480.7,"co2_tonnes":28292.5,"nuclear_mwh":101427.1,"clean_mwh":135479.9,"fossil_mwh":21735.3,"avg_price":83.3,"avg_wind":3.21,"avg_temp":-1.32,"carbon_intensity":107.0,"Nuclear":101427.1,"Wind":57876.1,"Hydro":42015.3,"Biomass":33599.2,"Fossil Gas":13336.3,"Others":16226.7},{"date":"2025-12-13","month":"2025-12","total_mwh":257808.9,"co2_tonnes":23934.4,"nuclear_mwh":101441.1,"clean_mwh":135286.9,"fossil_mwh":15239.5,"avg_price":67.57,"avg_wind":5.02,"avg_temp":-2.37,"carbon_intensity":92.8,"Nuclear":101441.1,"Wind":64451.6,"Hydro":39311.3,"Biomass":29976.5,"Fossil Gas":7501.2,"Others":15127.2},{"date":"2025-12-14","month":"2025-12","total_mwh":291275.1,"co2_tonnes":16188.3,"nuclear_mwh":101427.6,"clean_mwh":178603.2,"fossil_mwh":5358.7,"avg_price":27.76,"avg_wind":6.25,"avg_temp":0.47,"carbon_intensity":55.6,"Nuclear":101427.6,"Wind":122873.9,"Hydro":31564.6,"Biomass":23881.3,"Fossil Gas":1107.8,"Others":10419.8},{"date":"2025-12-15","month":"2025-12","total_mwh":245452.2,"co2_tonnes":15217.7,"nuclear_mwh":99924.6,"clean_mwh":134042.3,"fossil_mwh":4787.2,"avg_price":18.27,"avg_wind":3.81,"avg_temp":5.43,"carbon_intensity":62.0,"Nuclear":99924.6,"Wind":73669.0,"Hydro":37542.3,"Biomass":22615.5,"Fossil Gas":1042.8,"Others":10658.0},{"date":"2025-12-16","month":"2025-12","total_mwh":220542.8,"co2_tonnes":15838.6,"nuclear_mwh":101251.2,"clean_mwh":108549.0,"fossil_mwh":5413.1,"avg_price":33.27,"avg_wind":2.27,"avg_temp":6.63,"carbon_intensity":71.8,"Nuclear":101251.2,"Wind":38787.3,"Hydro":42980.5,"Biomass":25723.4,"Fossil Gas":974.5,"Others":10825.7},{"date":"2025-12-17","month":"2025-12","total_mwh":239363.2,"co2_tonnes":14717.3,"nuclear_mwh":101454.6,"clean_mwh":127978.9,"fossil_mwh":4761.8,"avg_price":25.16,"avg_wind":4.08,"avg_temp":6.38,"carbon_intensity":61.5,"Nuclear":101454.6,"Wind":63962.4,"Hydro":39921.2,"Biomass":23542.4,"Fossil Gas":1113.3,"Others":9369.3},{"date":"2025-12-18","month":"2025-12","total_mwh":251417.8,"co2_tonnes":13853.3,"nuclear_mwh":101485.4,"clean_mwh":140725.8,"fossil_mwh":4442.3,"avg_price":7.74,"avg_wind":6.73,"avg_temp":5.17,"carbon_intensity":55.1,"Nuclear":101485.4,"Wind":85418.4,"Hydro":33991.9,"Biomass":21014.6,"Fossil Gas":954.9,"Others":8552.7},{"date":"2025-12-19","month":"2025-12","total_mwh":276213.1,"co2_tonnes":14495.7,"nuclear_mwh":97067.3,"clean_mwh":169476.0,"fossil_mwh":4301.0,"avg_price":2.68,"avg_wind":6.85,"avg_temp":6.15,"carbon_intensity":52.5,"Nuclear":97067.3,"Wind":116331.7,"Hydro":30525.0,"Biomass":22398.8,"Fossil Gas":902.7,"Others":8987.6},{"date":"2025-12-20","month":"2025-12","total_mwh":254498.5,"co2_tonnes":14498.5,"nuclear_mwh":95719.8,"clean_mwh":148209.8,"fossil_mwh":4282.7,"avg_price":2.85,"avg_wind":6.3,"avg_temp":6.91,"carbon_intensity":57.0,"Nuclear":95719.8,"Wind":96373.2,"Hydro":29443.2,"Biomass":22125.9,"Fossil Gas":920.7,"Others":9915.7},{"date":"2025-12-21","month":"2025-12","total_mwh":229634.2,"co2_tonnes":14671.8,"nuclear_mwh":99490.5,"clean_mwh":118878.3,"fossil_mwh":4518.9,"avg_price":7.22,"avg_wind":3.44,"avg_temp":4.35,"carbon_intensity":63.9,"Nuclear":99490.5,"Wind":60414.9,"Hydro":36401.6,"Biomass":21731.8,"Fossil Gas":909.3,"Others":10686.2},{"date":"2025-12-22","month":"2025-12","total_mwh":232113.7,"co2_tonnes":24925.7,"nuclear_mwh":98586.3,"clean_mwh":107982.4,"fossil_mwh":17973.3,"avg_price":56.26,"avg_wind":3.22,"avg_temp":0.39,"carbon_intensity":107.4,"Nuclear":98586.2,"Wind":35444.7,"Hydro":46417.7,"Biomass":24520.6,"Fossil Gas":8393.4,"Others":18751.1},{"date":"2025-12-23","month":"2025-12","total_mwh":255298.4,"co2_tonnes":18095.6,"nuclear_mwh":97162.0,"clean_mwh":144511.2,"fossil_mwh":6371.9,"avg_price":33.48,"avg_wind":3.33,"avg_temp":-4.15,"carbon_intensity":70.9,"Nuclear":97162.0,"Wind":68861.1,"Hydro":49196.6,"Biomass":24817.5,"Fossil Gas":717.3,"Others":14543.9},{"date":"2025-12-24","month":"2025-12","total_mwh":245900.5,"co2_tonnes":15184.0,"nuclear_mwh":95009.6,"clean_mwh":140411.0,"fossil_mwh":4601.7,"avg_price":20.43,"avg_wind":3.29,"avg_temp":-0.98,"carbon_intensity":61.7,"Nuclear":95009.6,"Wind":76430.7,"Hydro":39458.9,"Biomass":22734.2,"Fossil Gas":408.7,"Others":11858.3},{"date":"2025-12-25","month":"2025-12","total_mwh":278301.4,"co2_tonnes":13519.9,"nuclear_mwh":88101.4,"clean_mwh":181690.9,"fossil_mwh":3729.2,"avg_price":0.77,"avg_wind":8.46,"avg_temp":4.23,"carbon_intensity":48.6,"Nuclear":88101.4,"Wind":130141.4,"Hydro":29831.0,"Biomass":20338.0,"Fossil Gas":410.8,"Others":9478.8},{"date":"2025-12-26","month":"2025-12","total_mwh":241797.3,"co2_tonnes":13100.9,"nuclear_mwh":90434.9,"clean_mwh":141261.2,"fossil_mwh":3818.6,"avg_price":2.98,"avg_wind":3.25,"avg_temp":3.36,"carbon_intensity":54.2,"Nuclear":90434.9,"Wind":91679.5,"Hydro":30989.3,"Biomass":17128.0,"Fossil Gas":410.4,"Others":11155.2},{"date":"2025-12-27","month":"2025-12","total_mwh":263881.9,"co2_tonnes":13352.6,"nuclear_mwh":88156.3,"clean_mwh":165278.0,"fossil_mwh":3838.7,"avg_price":1.16,"avg_wind":11.29,"avg_temp":2.77,"carbon_intensity":50.6,"Nuclear":88156.3,"Wind":112702.7,"Hydro":34904.4,"Biomass":16232.1,"Fossil Gas":418.2,"Others":11468.2},{"date":"2025-12-28","month":"2025-12","total_mwh":255730.4,"co2_tonnes":13603.9,"nuclear_mwh":94140.6,"clean_mwh":150527.9,"fossil_mwh":4118.4,"avg_price":2.61,"avg_wind":7.22,"avg_temp":-0.08,"carbon_intensity":53.2,"Nuclear":94140.6,"Wind":100656.8,"Hydro":32536.7,"Biomass":15855.7,"Fossil Gas":394.7,"Others":12145.9},{"date":"2025-12-29","month":"2025-12","total_mwh":288932.2,"co2_tonnes":14583.9,"nuclear_mwh":94889.2,"clean_mwh":182641.8,"fossil_mwh":4298.6,"avg_price":3.21,"avg_wind":10.5,"avg_temp":-0.86,"carbon_intensity":50.5,"Nuclear":94889.2,"Wind":134954.1,"Hydro":28507.5,"Biomass":17786.2,"Fossil Gas":410.2,"Others":12385.0},{"date":"2025-12-30","month":"2025-12","total_mwh":292591.4,"co2_tonnes":19658.6,"nuclear_mwh":100204.7,"clean_mwh":175359.8,"fossil_mwh":8612.9,"avg_price":30.58,"avg_wind":7.72,"avg_temp":-4.14,"carbon_intensity":67.2,"Nuclear":100204.7,"Wind":114814.2,"Hydro":35630.7,"Biomass":23425.9,"Fossil Gas":2726.9,"Others":15789.0},{"date":"2025-12-31","month":"2025-12","total_mwh":265449.1,"co2_tonnes":31672.8,"nuclear_mwh":100690.9,"clean_mwh":131584.5,"fossil_mwh":23364.9,"avg_price":98.78,"avg_wind":2.36,"avg_temp":-9.19,"carbon_intensity":119.3,"Nuclear":100690.9,"Wind":59716.0,"Hydro":38908.2,"Biomass":31169.5,"Fossil Gas":11845.5,"Others":23119.0},{"date":"2026-01-01","month":"2026-01","total_mwh":251295.5,"co2_tonnes":26618.7,"nuclear_mwh":100509.9,"clean_mwh":125176.3,"fossil_mwh":15116.2,"avg_price":66.34,"avg_wind":4.15,"avg_temp":-7.86,"carbon_intensity":105.9,"Nuclear":100509.9,"Wind":59475.0,"Hydro":34824.4,"Biomass":28671.0,"Fossil Gas":4932.7,"Others":22882.5},{"date":"2026-01-02","month":"2026-01","total_mwh":273366.7,"co2_tonnes":25644.8,"nuclear_mwh":91531.8,"clean_mwh":158433.0,"fossil_mwh":13405.9,"avg_price":37.65,"avg_wind":5.97,"avg_temp":-3.54,"carbon_intensity":93.8,"Nuclear":91531.8,"Wind":88660.7,"Hydro":38953.9,"Biomass":28880.8,"Fossil Gas":3793.4,"Others":21546.0},{"date":"2026-01-03","month":"2026-01","total_mwh":272693.5,"co2_tonnes":28664.9,"nuclear_mwh":93971.9,"clean_mwh":150101.1,"fossil_mwh":18768.6,"avg_price":70.57,"avg_wind":5.37,"avg_temp":-6.07,"carbon_intensity":105.1,"Nuclear":93971.9,"Wind":80225.9,"Hydro":38708.3,"Biomass":29877.2,"Fossil Gas":8356.2,"Others":21553.9},{"date":"2026-01-04","month":"2026-01","total_mwh":290211.1,"co2_tonnes":36271.3,"nuclear_mwh":101490.9,"clean_mwh":149521.4,"fossil_mwh":28304.2,"avg_price":96.14,"avg_wind":3.18,"avg_temp":-10.7,"carbon_intensity":125.0,"Nuclear":101490.9,"Wind":74533.0,"Hydro":40510.7,"Biomass":33345.7,"Fossil Gas":13973.6,"Others":26357.3},{"date":"2026-01-05","month":"2026-01","total_mwh":271571.4,"co2_tonnes":44593.3,"nuclear_mwh":100104.9,"clean_mwh":119712.6,"fossil_mwh":40575.7,"avg_price":145.61,"avg_wind":4.08,"avg_temp":-13.6,"carbon_intensity":164.2,"Nuclear":100104.9,"Wind":35019.0,"Hydro":46184.8,"Biomass":35545.6,"Fossil Gas":21975.0,"Others":32742.1},{"date":"2026-01-06","month":"2026-01","total_mwh":275672.8,"co2_tonnes":41780.7,"nuclear_mwh":101387.5,"clean_mwh":126599.2,"fossil_mwh":36860.3,"avg_price":129.55,"avg_wind":2.97,"avg_temp":-6.1,"carbon_intensity":151.6,"Nuclear":101387.5,"Wind":42352.7,"Hydro":47219.7,"Biomass":34531.1,"Fossil Gas":19607.6,"Others":30574.2},{"date":"2026-01-07","month":"2026-01","total_mwh":288638.5,"co2_tonnes":34369.9,"nuclear_mwh":101600.7,"clean_mwh":149528.7,"fossil_mwh":27600.0,"avg_price":82.11,"avg_wind":5.62,"avg_temp":-5.03,"carbon_intensity":119.1,"Nuclear":101600.6,"Wind":70153.8,"Hydro":46297.4,"Biomass":31725.7,"Fossil Gas":14426.8,"Others":24434.2},{"date":"2026-01-08","month":"2026-01","total_mwh":314309.2,"co2_tonnes":32069.7,"nuclear_mwh":101571.9,"clean_mwh":177833.1,"fossil_mwh":24236.3,"avg_price":79.36,"avg_wind":5.8,"avg_temp":-11.61,"carbon_intensity":102.0,"Nuclear":101571.9,"Wind":111604.7,"Hydro":38993.2,"Biomass":26158.4,"Fossil Gas":12340.1,"Others":23641.0},{"date":"2026-01-09","month":"2026-01","total_mwh":307885.9,"co2_tonnes":37414.7,"nuclear_mwh":101592.0,"clean_mwh":164911.9,"fossil_mwh":30009.3,"avg_price":124.18,"avg_wind":4.39,"avg_temp":-12.22,"carbon_intensity":121.5,"Nuclear":101592.0,"Wind":94639.1,"Hydro":38899.4,"Biomass":30107.4,"Fossil Gas":14443.7,"Others":28204.4},{"date":"2026-01-10","month":"2026-01","total_mwh":347806.0,"co2_tonnes":34411.2,"nuclear_mwh":101163.4,"clean_mwh":211859.8,"fossil_mwh":23832.5,"avg_price":92.27,"avg_wind":3.85,"avg_temp":-10.66,"carbon_intensity":98.9,"Nuclear":101163.4,"Wind":146727.5,"Hydro":31231.9,"Biomass":32916.0,"Fossil Gas":9658.6,"Others":26108.6},{"date":"2026-01-11","month":"2026-01","total_mwh":325686.3,"co2_tonnes":35609.4,"nuclear_mwh":101612.2,"clean_mwh":187341.8,"fossil_mwh":27148.2,"avg_price":90.09,"avg_wind":4.43,"avg_temp":-6.67,"carbon_intensity":109.3,"Nuclear":101612.2,"Wind":114046.0,"Hydro":36071.7,"Biomass":35680.8,"Fossil Gas":13374.9,"Others":24900.7},{"date":"2026-01-12","month":"2026-01","total_mwh":310763.1,"co2_tonnes":40819.1,"nuclear_mwh":101364.1,"clean_mwh":163148.5,"fossil_mwh":36174.6,"avg_price":127.4,"avg_wind":3.23,"avg_temp":-5.94,"carbon_intensity":131.4,"Nuclear":101364.1,"Wind":81732.2,"Hydro":42526.2,"Biomass":36180.8,"Fossil Gas":20887.0,"Others":28072.7},{"date":"2026-01-13","month":"2026-01","total_mwh":264112.9,"co2_tonnes":39056.6,"nuclear_mwh":101616.4,"clean_mwh":118600.6,"fossil_mwh":34458.9,"avg_price":100.76,"avg_wind":3.67,"avg_temp":-4.72,"carbon_intensity":147.9,"Nuclear":101616.4,"Wind":32727.7,"Hydro":48018.9,"Biomass":35452.3,"Fossil Gas":19246.1,"Others":27051.4},{"date":"2026-01-14","month":"2026-01","total_mwh":275588.6,"co2_tonnes":27238.9,"nuclear_mwh":101622.4,"clean_mwh":150641.9,"fossil_mwh":13846.2,"avg_price":42.25,"avg_wind":5.0,"avg_temp":-4.25,"carbon_intensity":98.8,"Nuclear":101622.4,"Wind":66352.6,"Hydro":45786.2,"Biomass":36123.6,"Fossil Gas":4302.0,"Others":21401.7},{"date":"2026-01-15","month":"2026-01","total_mwh":293605.2,"co2_tonnes":26499.0,"nuclear_mwh":101615.5,"clean_mwh":168560.1,"fossil_mwh":15169.3,"avg_price":80.37,"avg_wind":4.78,"avg_temp":-4.83,"carbon_intensity":90.3,"Nuclear":101615.5,"Wind":89312.0,"Hydro":43593.1,"Biomass":33250.2,"Fossil Gas":6477.1,"Others":19357.3},{"date":"2026-01-16","month":"2026-01","total_mwh":295229.7,"co2_tonnes":20068.6,"nuclear_mwh":101593.7,"clean_mwh":178876.1,"fossil_mwh":7481.0,"avg_price":46.34,"avg_wind":6.19,"avg_temp":-1.58,"carbon_intensity":68.0,"Nuclear":101593.6,"Wind":110524.1,"Hydro":38165.2,"Biomass":28141.1,"Fossil Gas":1000.2,"Others":15805.5},{"date":"2026-01-17","month":"2026-01","total_mwh":290328.2,"co2_tonnes":18503.1,"nuclear_mwh":101587.9,"clean_mwh":175069.5,"fossil_mwh":6492.5,"avg_price":37.8,"avg_wind":6.31,"avg_temp":-2.59,"carbon_intensity":63.7,"Nuclear":101587.9,"Wind":111411.8,"Hydro":36420.2,"Biomass":25889.0,"Fossil Gas":764.7,"Others":14254.7},{"date":"2026-01-18","month":"2026-01","total_mwh":235075.6,"co2_tonnes":27121.2,"nuclear_mwh":101546.3,"clean_mwh":106757.0,"fossil_mwh":19328.1,"avg_price":89.8,"avg_wind":2.8,"avg_temp":0.38,"carbon_intensity":115.4,"Nuclear":101546.3,"Wind":30895.9,"Hydro":41264.3,"Biomass":32271.9,"Fossil Gas":10377.7,"Others":18719.5},{"date":"2026-01-19","month":"2026-01","total_mwh":231847.3,"co2_tonnes":37662.5,"nuclear_mwh":101441.8,"clean_mwh":88863.5,"fossil_mwh":32975.5,"avg_price":134.27,"avg_wind":2.62,"avg_temp":-0.15,"carbon_intensity":162.4,"Nuclear":101441.8,"Wind":6910.8,"Hydro":44081.1,"Biomass":35025.6,"Fossil Gas":17403.6,"Others":26984.5},{"date":"2026-01-20","month":"2026-01","total_mwh":241707.4,"co2_tonnes":41715.4,"nuclear_mwh":101213.1,"clean_mwh":92717.6,"fossil_mwh":38762.4,"avg_price":163.94,"avg_wind":2.61,"avg_temp":-2.43,"carbon_intensity":172.6,"Nuclear":101213.1,"Wind":6182.4,"Hydro":47875.2,"Biomass":35452.0,"Fossil Gas":21595.5,"Others":29389.3},{"date":"2026-01-21","month":"2026-01","total_mwh":238594.1,"co2_tonnes":40663.8,"nuclear_mwh":101640.3,"clean_mwh":91351.9,"fossil_mwh":35966.7,"avg_price":112.45,"avg_wind":3.23,"avg_temp":-1.93,"carbon_intensity":170.4,"Nuclear":101640.3,"Wind":2792.0,"Hydro":47214.0,"Biomass":37608.2,"Fossil Gas":19432.0,"Others":29907.6},{"date":"2026-01-22","month":"2026-01","total_mwh":241103.1,"co2_tonnes":42630.5,"nuclear_mwh":101659.3,"clean_mwh":90847.1,"fossil_mwh":38679.3,"avg_price":132.09,"avg_wind":2.11,"avg_temp":-4.45,"carbon_intensity":176.8,"Nuclear":101659.4,"Wind":1138.6,"Hydro":46066.8,"Biomass":40233.4,"Fossil Gas":22187.5,"Others":29817.5},{"date":"2026-01-23","month":"2026-01","total_mwh":246212.9,"co2_tonnes":45300.2,"nuclear_mwh":101650.2,"clean_mwh":92554.7,"fossil_mwh":41474.9,"avg_price":158.04,"avg_wind":1.6,"avg_temp":-7.42,"carbon_intensity":184.0,"Nuclear":101650.2,"Wind":827.7,"Hydro":47885.1,"Biomass":40640.9,"Fossil Gas":23308.2,"Others":31900.8},{"date":"2026-01-24","month":"2026-01","total_mwh":239709.9,"co2_tonnes":43629.8,"nuclear_mwh":101605.0,"clean_mwh":87240.8,"fossil_mwh":40244.5,"avg_price":125.18,"avg_wind":2.11,"avg_temp":-7.25,"carbon_intensity":182.0,"Nuclear":101605.1,"Wind":4340.5,"Hydro":42634.2,"Biomass":37667.2,"Fossil Gas":22667.1,"Others":30795.8},{"date":"2026-01-25","month":"2026-01","total_mwh":260899.5,"co2_tonnes":38513.5,"nuclear_mwh":101615.9,"clean_mwh":116221.5,"fossil_mwh":32585.1,"avg_price":106.77,"avg_wind":4.3,"avg_temp":-6.94,"carbon_intensity":147.6,"Nuclear":101615.9,"Wind":36984.6,"Hydro":40599.5,"Biomass":35899.2,"Fossil Gas":17730.9,"Others":28069.4},{"date":"2026-01-26","month":"2026-01","total_mwh":258527.3,"co2_tonnes":43375.8,"nuclear_mwh":101532.3,"clean_mwh":108664.3,"fossil_mwh":37878.9,"avg_price":160.49,"avg_wind":3.82,"avg_temp":-6.1,"carbon_intensity":167.8,"Nuclear":101532.4,"Wind":23168.0,"Hydro":43351.7,"Biomass":38658.6,"Fossil Gas":19275.0,"Others":32541.8},{"date":"2026-01-27","month":"2026-01","total_mwh":251590.7,"co2_tonnes":46245.8,"nuclear_mwh":101619.8,"clean_mwh":97035.2,"fossil_mwh":42832.1,"avg_price":215.82,"avg_wind":2.95,"avg_temp":-6.93,"carbon_intensity":183.8,"Nuclear":101619.8,"Wind":10728.0,"Hydro":44101.1,"Biomass":38763.6,"Fossil Gas":22863.3,"Others":33514.9},{"date":"2026-01-28","month":"2026-01","total_mwh":248445.4,"co2_tonnes":47798.4,"nuclear_mwh":101612.8,"clean_mwh":90174.3,"fossil_mwh":45125.0,"avg_price":174.9,"avg_wind":2.13,"avg_temp":-9.6,"carbon_intensity":192.4,"Nuclear":101612.8,"Wind":2714.9,"Hydro":45234.6,"Biomass":38746.3,"Fossil Gas":25254.7,"Others":34882.1},{"date":"2026-01-29","month":"2026-01","total_mwh":254995.3,"co2_tonnes":48893.4,"nuclear_mwh":101606.0,"clean_mwh":95981.1,"fossil_mwh":46419.7,"avg_price":206.48,"avg_wind":3.03,"avg_temp":-11.15,"carbon_intensity":191.7,"Nuclear":101606.0,"Wind":8488.2,"Hydro":43502.6,"Biomass":40372.4,"Fossil Gas":25968.7,"Others":35057.5},{"date":"2026-01-30","month":"2026-01","total_mwh":254876.2,"co2_tonnes":50994.1,"nuclear_mwh":101582.8,"clean_mwh":93250.3,"fossil_mwh":47748.1,"avg_price":248.07,"avg_wind":2.45,"avg_temp":-13.28,"carbon_intensity":200.1,"Nuclear":101582.8,"Wind":2579.6,"Hydro":44854.2,"Biomass":41885.1,"Fossil Gas":25856.3,"Others":38118.3}],"regimes":{"ALL":{"q20":2.5,"q80":6.1,"low":{"avg_wind":1.85,"wind_share":9.4,"fossil_share":10.1,"zero_carbon_share":86.5,"carbon_intensity":129.6,"avg_price":105.0},"high":{"avg_wind":8.47,"wind_share":43.5,"fossil_share":2.1,"zero_carbon_share":95.7,"carbon_intensity":57.3,"avg_price":16.8}},"2025-11":{"q20":2.3,"q80":6.5,"low":{"avg_wind":1.6,"wind_share":10.7,"fossil_share":6.5,"zero_carbon_share":90.7,"carbon_intensity":100.4,"avg_price":81.5},"high":{"avg_wind":8.95,"wind_share":48.3,"fossil_share":1.3,"zero_carbon_share":97.0,"carbon_intensity":48.3,"avg_price":5.7}},"2025-12":{"q20":2.7,"q80":7.0,"low":{"avg_wind":2.07,"wind_share":16.6,"fossil_share":5.3,"zero_carbon_share":91.9,"carbon_intensity":92.3,"avg_price":63.5},"high":{"avg_wind":9.73,"wind_share":45.1,"fossil_share":1.5,"zero_carbon_share":96.5,"carbon_intensity":50.2,"avg_price":5.3}},"2026-01":{"q20":2.4,"q80":5.1,"low":{"avg_wind":1.93,"wind_share":3.5,"fossil_share":16.1,"zero_carbon_share":79.7,"carbon_intensity":176.6,"avg_price":152.0},"high":{"avg_wind":6.21,"wind_share":32.1,"fossil_share":6.5,"zero_carbon_share":90.3,"carbon_intensity":98.2,"avg_price":69.2}}},"units":{"ALL":[{"unit_name":"Olkiluoto 3 B3","city":"Eurajoki","psr_type":"Nuclear","source_category":"Nuclear","capacity_mw":1600.0,"lat":61.2369,"lon":21.4422,"total_mwh":3034689.2,"avg_cf":94.3,"co2_tonnes":36416.3},{"unit_name":"Olkiluoto 1 B1","city":"Eurajoki","psr_type":"Nuclear","source_category":"Nuclear","capacity_mw":890.0,"lat":61.2367,"lon":21.4408,"total_mwh":1794984.7,"avg_cf":100.3,"co2_tonnes":21539.8},{"unit_name":"Olkiluoto 2 B2","city":"Eurajoki","psr_type":"Nuclear","source_category":"Nuclear","capacity_mw":890.0,"lat":61.2368,"lon":21.4415,"total_mwh":1472718.0,"avg_cf":82.3,"co2_tonnes":17672.6},{"unit_name":"Loviisa 2 G22","city":"Loviisa","psr_type":"Nuclear","source_category":"Nuclear","capacity_mw":253.5,"lat":60.3722,"lon":26.3475,"total_mwh":511479.3,"avg_cf":100.3,"co2_tonnes":6137.8},{"unit_name":"Loviisa 1 G12","city":"Loviisa","psr_type":"Nuclear","source_category":"Nuclear","capacity_mw":253.5,"lat":60.3719,"lon":26.3469,"total_mwh":504074.4,"avg_cf":98.9,"co2_tonnes":6048.9},{"unit_name":"Loviisa 1 G11","city":"Loviisa","psr_type":"Nuclear","source_category":"Nuclear","capacity_mw":253.5,"lat":60.3719,"lon":26.3469,"total_mwh":503780.0,"avg_cf":98.8,"co2_tonnes":6045.4},{"unit_name":"Loviisa 2 G21","city":"Loviisa","psr_type":"Nuclear","source_category":"Nuclear","capacity_mw":253.5,"lat":60.3722,"lon":26.3475,"total_mwh":501672.3,"avg_cf":98.4,"co2_tonnes":6020.1},{"unit_name":"\u00c4\u00e4nekoski G1","city":"Aanekoski","psr_type":"Biomass","source_category":"Clean","capacity_mw":260.0,"lat":62.6019,"lon":25.7167,"total_mwh":285281.1,"avg_cf":54.6,"co2_tonnes":65614.7},{"unit_name":"Mets\u00e4 Fibre Kemi G1","city":"Kemi","psr_type":"Biomass","source_category":"Clean","capacity_mw":250.0,"lat":65.7444,"lon":24.5306,"total_mwh":275811.1,"avg_cf":54.9,"co2_tonnes":63436.6},{"unit_name":"Keljonlahti B1","city":"Jyvaskyla","psr_type":"Fossil Peat","source_category":"Fossil","capacity_mw":190.0,"lat":62.2019,"lon":25.7364,"total_mwh":191860.6,"avg_cf":50.2,"co2_tonnes":203372.2},{"unit_name":"Naantali B4","city":"Naantali","psr_type":"Biomass","source_category":"Clean","capacity_mw":146.0,"lat":60.4539,"lon":22.0558,"total_mwh":144655.0,"avg_cf":49.3,"co2_tonnes":33270.7},{"unit_name":"Raahen Voima","city":"Raahe","psr_type":"Other","source_category":"Other","capacity_mw":125.0,"lat":64.6636,"lon":24.4325,"total_mwh":143616.9,"avg_cf":57.1,"co2_tonnes":57446.8},{"unit_name":"Toppila B2","city":"Oulu","psr_type":"Fossil Peat","source_category":"Fossil","capacity_mw":120.0,"lat":65.0369,"lon":25.4322,"total_mwh":126054.1,"avg_cf":48.1,"co2_tonnes":133617.3},{"unit_name":"Alholmens B2","city":"Pietarsaari","psr_type":"Fossil Peat","source_category":"Fossil","capacity_mw":240.0,"lat":63.7083,"lon":22.6917,"total_mwh":120722.3,"avg_cf":25.0,"co2_tonnes":127965.6},{"unit_name":"Vuosaari VuB4","city":"Helsinki","psr_type":"Fossil Gas","source_category":"Fossil","capacity_mw":160.0,"lat":60.2236,"lon":25.1742,"total_mwh":112284.7,"avg_cf":34.9,"co2_tonnes":55019.5},{"unit_name":"Vuosaari VuB5","city":"Helsinki","psr_type":"Fossil Gas","source_category":"Fossil","capacity_mw":160.0,"lat":60.2236,"lon":25.1742,"total_mwh":108415.7,"avg_cf":33.7,"co2_tonnes":53123.7},{"unit_name":"Suomenoja 2 GT","city":"Espoo","psr_type":"Fossil Gas","source_category":"Fossil","capacity_mw":150.0,"lat":60.1494,"lon":24.7167,"total_mwh":101037.4,"avg_cf":33.5,"co2_tonnes":49508.3},{"unit_name":"Vuosaari VuB6","city":"Helsinki","psr_type":"Fossil Gas","source_category":"Fossil","capacity_mw":160.0,"lat":60.2236,"lon":25.1742,"total_mwh":80397.8,"avg_cf":25.0,"co2_tonnes":39394.9},{"unit_name":"Vaskiluoto B2","city":"Vaasa","psr_type":"Fossil Hard coal","source_category":"Fossil","capacity_mw":230.0,"lat":63.0897,"lon":21.5567,"total_mwh":72656.3,"avg_cf":15.7,"co2_tonnes":59578.2},{"unit_name":"Kaukaan Voima G10","city":"Lappeenranta","psr_type":"Biomass","source_category":"Clean","capacity_mw":125.0,"lat":61.0644,"lon":28.2342,"total_mwh":69518.9,"avg_cf":27.7,"co2_tonnes":15989.3},{"unit_name":"Sein\u00e4joki B1","city":"Seinajoki","psr_type":"Fossil Peat","source_category":"Fossil","capacity_mw":120.0,"lat":62.785,"lon":22.84,"total_mwh":60403.8,"avg_cf":25.0,"co2_tonnes":64028.0},{"unit_name":"Meri-Pori B1","city":"Pori","psr_type":"Fossil Hard coal","source_category":"Fossil","capacity_mw":565.0,"lat":61.6306,"lon":21.4042,"total_mwh":10624.6,"avg_cf":0.9,"co2_tonnes":8712.1},{"unit_name":"Kymij\u00e4rvi B1","city":"Lahti","psr_type":"Fossil Hard coal","source_category":"Fossil","capacity_mw":170.0,"lat":60.9853,"lon":25.7219,"total_mwh":8541.3,"avg_cf":2.5,"co2_tonnes":7003.8},{"unit_name":"Forssa GT2","city":"Forssa","psr_type":"Fossil Oil","source_category":"Fossil","capacity_mw":163.0,"lat":60.8147,"lon":23.6214,"total_mwh":241.6,"avg_cf":0.1,"co2_tonnes":157.0},{"unit_name":"Forssa GT1","city":"Forssa","psr_type":"Fossil Oil","source_category":"Fossil","capacity_mw":163.0,"lat":60.8147,"lon":23.6214,"total_mwh":198.6,"avg_cf":0.1,"co2_tonnes":129.1},{"unit_name":"Vaskiluoto B3","city":"Vaasa","psr_type":"Fossil Oil","source_category":"Fossil","capacity_mw":153.0,"lat":63.0897,"lon":21.5567,"total_mwh":0.0,"avg_cf":0.0,"co2_tonnes":0.0}],"2025-11":[{"unit_name":"Olkiluoto 3 B3","city":"Eurajoki","psr_type":"Nuclear","source_category":"Nuclear","capacity_mw":1600.0,"lat":61.2369,"lon":21.4422,"total_mwh":792099.6,"avg_cf":90.8,"co2_tonnes":9505.2},{"unit_name":"Olkiluoto 1 B1","city":"Eurajoki","psr_type":"Nuclear","source_category":"Nuclear","capacity_mw":890.0,"lat":61.2367,"lon":21.4408,"total_mwh":485611.1,"avg_cf":100.1,"co2_tonnes":5827.3},{"unit_name":"Olkiluoto 2 B2","city":"Eurajoki","psr_type":"Nuclear","source_category":"Nuclear","capacity_mw":890.0,"lat":61.2368,"lon":21.4415,"total_mwh":403165.5,"avg_cf":83.1,"co2_tonnes":4838.0},{"unit_name":"Loviisa 2 G22","city":"Loviisa","psr_type":"Nuclear","source_category":"Nuclear","capacity_mw":253.5,"lat":60.3722,"lon":26.3475,"total_mwh":137647.9,"avg_cf":99.6,"co2_tonnes":1651.8},{"unit_name":"Loviisa 1 G11","city":"Loviisa","psr_type":"Nuclear","source_category":"Nuclear","capacity_mw":253.5,"lat":60.3719,"lon":26.3469,"total_mwh":136409.3,"avg_cf":98.7,"co2_tonnes":1636.9},{"unit_name":"Loviisa 2 G21","city":"Loviisa","psr_type":"Nuclear","source_category":"Nuclear","capacity_mw":253.5,"lat":60.3722,"lon":26.3475,"total_mwh":135547.3,"avg_cf":98.1,"co2_tonnes":1626.6},{"unit_name":"Loviisa 1 G12","city":"Loviisa","psr_type":"Nuclear","source_category":"Nuclear","capacity_mw":253.5,"lat":60.3719,"lon":26.3469,"total_mwh":135384.5,"avg_cf":98.0,"co2_tonnes":1624.6},{"unit_name":"Mets\u00e4 Fibre Kemi G1","city":"Kemi","psr_type":"Biomass","source_category":"Clean","capacity_mw":250.0,"lat":65.7444,"lon":24.5306,"total_mwh":89700.6,"avg_cf":65.8,"co2_tonnes":20631.1},{"unit_name":"\u00c4\u00e4nekoski G1","city":"Aanekoski","psr_type":"Biomass","source_category":"Clean","capacity_mw":260.0,"lat":62.6019,"lon":25.7167,"total_mwh":46559.5,"avg_cf":32.9,"co2_tonnes":10708.7},{"unit_name":"Raahen Voima","city":"Raahe","psr_type":"Other","source_category":"Other","capacity_mw":125.0,"lat":64.6636,"lon":24.4325,"total_mwh":44187.0,"avg_cf":64.9,"co2_tonnes":17674.8},{"unit_name":"Keljonlahti B1","city":"Jyvaskyla","psr_type":"Fossil Peat","source_category":"Fossil","capacity_mw":190.0,"lat":62.2019,"lon":25.7364,"total_mwh":40214.1,"avg_cf":38.8,"co2_tonnes":42627.0},{"unit_name":"Toppila B2","city":"Oulu","psr_type":"Fossil Peat","source_category":"Fossil","capacity_mw":120.0,"lat":65.0369,"lon":25.4322,"total_mwh":35315.3,"avg_cf":41.0,"co2_tonnes":37434.3},{"unit_name":"Alholmens B2","city":"Pietarsaari","psr_type":"Fossil Peat","source_category":"Fossil","capacity_mw":240.0,"lat":63.7083,"lon":22.6917,"total_mwh":27103.5,"avg_cf":20.7,"co2_tonnes":28729.7},{"unit_name":"Naantali B4","city":"Naantali","psr_type":"Biomass","source_category":"Clean","capacity_mw":146.0,"lat":60.4539,"lon":22.0558,"total_mwh":26653.0,"avg_cf":33.5,"co2_tonnes":6130.2},{"unit_name":"Vuosaari VuB5","city":"Helsinki","psr_type":"Fossil Gas","source_category":"Fossil","capacity_mw":160.0,"lat":60.2236,"lon":25.1742,"total_mwh":15160.1,"avg_cf":17.4,"co2_tonnes":7428.5},{"unit_name":"Vuosaari VuB4","city":"Helsinki","psr_type":"Fossil Gas","source_category":"Fossil","capacity_mw":160.0,"lat":60.2236,"lon":25.1742,"total_mwh":14139.1,"avg_cf":16.2,"co2_tonnes":6928.2},{"unit_name":"Vuosaari VuB6","city":"Helsinki","psr_type":"Fossil Gas","source_category":"Fossil","capacity_mw":160.0,"lat":60.2236,"lon":25.1742,"total_mwh":12560.6,"avg_cf":14.4,"co2_tonnes":6154.7},{"unit_name":"Suomenoja 2 GT","city":"Espoo","psr_type":"Fossil Gas","source_category":"Fossil","capacity_mw":150.0,"lat":60.1494,"lon":24.7167,"total_mwh":11972.1,"avg_cf":14.6,"co2_tonnes":5866.3},{"unit_name":"Kaukaan Voima G10","city":"Lappeenranta","psr_type":"Biomass","source_category":"Clean","capacity_mw":125.0,"lat":61.0644,"lon":28.2342,"total_mwh":11415.3,"avg_cf":16.8,"co2_tonnes":2625.5},{"unit_name":"Vaskiluoto B2","city":"Vaasa","psr_type":"Fossil Hard coal","source_category":"Fossil","capacity_mw":230.0,"lat":63.0897,"lon":21.5567,"total_mwh":4455.8,"avg_cf":3.6,"co2_tonnes":3653.7},{"unit_name":"Sein\u00e4joki B1","city":"Seinajoki","psr_type":"Fossil Peat","source_category":"Fossil","capacity_mw":120.0,"lat":62.785,"lon":22.84,"total_mwh":4172.6,"avg_cf":6.4,"co2_tonnes":4423.0},{"unit_name":"Meri-Pori B1","city":"Pori","psr_type":"Fossil Hard coal","source_category":"Fossil","capacity_mw":565.0,"lat":61.6306,"lon":21.4042,"total_mwh":1559.1,"avg_cf":0.5,"co2_tonnes":1278.5},{"unit_name":"Kymij\u00e4rvi B1","city":"Lahti","psr_type":"Fossil Hard coal","source_category":"Fossil","capacity_mw":170.0,"lat":60.9853,"lon":25.7219,"total_mwh":1500.9,"avg_cf":1.6,"co2_tonnes":1230.8},{"unit_name":"Forssa GT2","city":"Forssa","psr_type":"Fossil Oil","source_category":"Fossil","capacity_mw":163.0,"lat":60.8147,"lon":23.6214,"total_mwh":99.1,"avg_cf":0.1,"co2_tonnes":64.4},{"unit_name":"Forssa GT1","city":"Forssa","psr_type":"Fossil Oil","source_category":"Fossil","capacity_mw":163.0,"lat":60.8147,"lon":23.6214,"total_mwh":48.7,"avg_cf":0.1,"co2_tonnes":31.6},{"unit_name":"Vaskiluoto B3","city":"Vaasa","psr_type":"Fossil Oil","source_category":"Fossil","capacity_mw":153.0,"lat":63.0897,"lon":21.5567,"total_mwh":0.0,"avg_cf":0.0,"co2_tonnes":0.0}],"2025-12":[{"unit_name":"Olkiluoto 3 B3","city":"Eurajoki","psr_type":"Nuclear","source_category":"Nuclear","capacity_mw":1600.0,"lat":61.2369,"lon":21.4422,"total_mwh":1101528.7,"avg_cf":92.5,"co2_tonnes":13218.3},{"unit_name":"Olkiluoto 1 B1","city":"Eurajoki","psr_type":"Nuclear","source_category":"Nuclear","capacity_mw":890.0,"lat":61.2367,"lon":21.4408,"total_mwh":663886.1,"avg_cf":100.3,"co2_tonnes":7966.6},{"unit_name":"Olkiluoto 2 B2","city":"Eurajoki","psr_type":"Nuclear","source_category":"Nuclear","capacity_mw":890.0,"lat":61.2368,"lon":21.4415,"total_mwh":551573.9,"avg_cf":83.3,"co2_tonnes":6618.9},{"unit_name":"Loviisa 2 G22","city":"Loviisa","psr_type":"Nuclear","source_category":"Nuclear","capacity_mw":253.5,"lat":60.3722,"lon":26.3475,"total_mwh":188503.3,"avg_cf":99.9,"co2_tonnes":2262.0},{"unit_name":"Loviisa 1 G11","city":"Loviisa","psr_type":"Nuclear","source_category":"Nuclear","capacity_mw":253.5,"lat":60.3719,"lon":26.3469,"total_mwh":186221.2,"avg_cf":98.7,"co2_tonnes":2234.7},{"unit_name":"Loviisa 1 G12","city":"Loviisa","psr_type":"Nuclear","source_category":"Nuclear","capacity_mw":253.5,"lat":60.3719,"lon":26.3469,"total_mwh":185976.1,"avg_cf":98.6,"co2_tonnes":2231.7},{"unit_name":"Loviisa 2 G21","city":"Loviisa","psr_type":"Nuclear","source_category":"Nuclear","capacity_mw":253.5,"lat":60.3722,"lon":26.3475,"total_mwh":184980.0,"avg_cf":98.1,"co2_tonnes":2219.8},{"unit_name":"\u00c4\u00e4nekoski G1","city":"Aanekoski","psr_type":"Biomass","source_category":"Clean","capacity_mw":260.0,"lat":62.6019,"lon":25.7167,"total_mwh":122165.7,"avg_cf":63.2,"co2_tonnes":28098.1},{"unit_name":"Mets\u00e4 Fibre Kemi G1","city":"Kemi","psr_type":"Biomass","source_category":"Clean","capacity_mw":250.0,"lat":65.7444,"lon":24.5306,"total_mwh":110190.0,"avg_cf":59.2,"co2_tonnes":25343.7},{"unit_name":"Keljonlahti B1","city":"Jyvaskyla","psr_type":"Fossil Peat","source_category":"Fossil","capacity_mw":190.0,"lat":62.2019,"lon":25.7364,"total_mwh":53575.6,"avg_cf":37.9,"co2_tonnes":56790.1},{"unit_name":"Raahen Voima","city":"Raahe","psr_type":"Other","source_category":"Other","capacity_mw":125.0,"lat":64.6636,"lon":24.4325,"total_mwh":52444.4,"avg_cf":56.4,"co2_tonnes":20977.8},{"unit_name":"Naantali B4","city":"Naantali","psr_type":"Biomass","source_category":"Clean","capacity_mw":146.0,"lat":60.4539,"lon":22.0558,"total_mwh":36392.3,"avg_cf":33.5,"co2_tonnes":8370.2},{"unit_name":"Toppila B2","city":"Oulu","psr_type":"Fossil Peat","source_category":"Fossil","capacity_mw":120.0,"lat":65.0369,"lon":25.4322,"total_mwh":34406.6,"avg_cf":38.5,"co2_tonnes":36471.0},{"unit_name":"Vuosaari VuB4","city":"Helsinki","psr_type":"Fossil Gas","source_category":"Fossil","capacity_mw":160.0,"lat":60.2236,"lon":25.1742,"total_mwh":21085.6,"avg_cf":17.7,"co2_tonnes":10332.0},{"unit_name":"Kaukaan Voima G10","city":"Lappeenranta","psr_type":"Biomass","source_category":"Clean","capacity_mw":125.0,"lat":61.0644,"lon":28.2342,"total_mwh":16350.0,"avg_cf":17.6,"co2_tonnes":3760.5},{"unit_name":"Vuosaari VuB6","city":"Helsinki","psr_type":"Fossil Gas","source_category":"Fossil","capacity_mw":160.0,"lat":60.2236,"lon":25.1742,"total_mwh":12948.2,"avg_cf":10.9,"co2_tonnes":6344.6},{"unit_name":"Vuosaari VuB5","city":"Helsinki","psr_type":"Fossil Gas","source_category":"Fossil","capacity_mw":160.0,"lat":60.2236,"lon":25.1742,"total_mwh":12865.6,"avg_cf":10.8,"co2_tonnes":6304.2},{"unit_name":"Suomenoja 2 GT","city":"Espoo","psr_type":"Fossil Gas","source_category":"Fossil","capacity_mw":150.0,"lat":60.1494,"lon":24.7167,"total_mwh":10783.3,"avg_cf":9.7,"co2_tonnes":5283.8},{"unit_name":"Alholmens B2","city":"Pietarsaari","psr_type":"Fossil Peat","source_category":"Fossil","capacity_mw":240.0,"lat":63.7083,"lon":22.6917,"total_mwh":9426.3,"avg_cf":5.3,"co2_tonnes":9991.9},{"unit_name":"Meri-Pori B1","city":"Pori","psr_type":"Fossil Hard coal","source_category":"Fossil","capacity_mw":565.0,"lat":61.6306,"lon":21.4042,"total_mwh":7047.7,"avg_cf":1.7,"co2_tonnes":5779.1},{"unit_name":"Kymij\u00e4rvi B1","city":"Lahti","psr_type":"Fossil Hard coal","source_category":"Fossil","capacity_mw":170.0,"lat":60.9853,"lon":25.7219,"total_mwh":2930.1,"avg_cf":2.3,"co2_tonnes":2402.7},{"unit_name":"Sein\u00e4joki B1","city":"Seinajoki","psr_type":"Fossil Peat","source_category":"Fossil","capacity_mw":120.0,"lat":62.785,"lon":22.84,"total_mwh":1172.2,"avg_cf":1.3,"co2_tonnes":1242.6},{"unit_name":"Forssa GT2","city":"Forssa","psr_type":"Fossil Oil","source_category":"Fossil","capacity_mw":163.0,"lat":60.8147,"lon":23.6214,"total_mwh":0.3,"avg_cf":0.0,"co2_tonnes":0.2},{"unit_name":"Forssa GT1","city":"Forssa","psr_type":"Fossil Oil","source_category":"Fossil","capacity_mw":163.0,"lat":60.8147,"lon":23.6214,"total_mwh":0.0,"avg_cf":0.0,"co2_tonnes":0.0},{"unit_name":"Vaskiluoto B3","city":"Vaasa","psr_type":"Fossil Oil","source_category":"Fossil","capacity_mw":153.0,"lat":63.0897,"lon":21.5567,"total_mwh":0.0,"avg_cf":0.0,"co2_tonnes":0.0},{"unit_name":"Vaskiluoto B2","city":"Vaasa","psr_type":"Fossil Hard coal","source_category":"Fossil","capacity_mw":230.0,"lat":63.0897,"lon":21.5567,"total_mwh":0.0,"avg_cf":0.0,"co2_tonnes":0.0}],"2026-01":[{"unit_name":"Olkiluoto 3 B3","city":"Eurajoki","psr_type":"Nuclear","source_category":"Nuclear","capacity_mw":1600.0,"lat":61.2369,"lon":21.4422,"total_mwh":1141060.9,"avg_cf":98.8,"co2_tonnes":13692.7},{"unit_name":"Olkiluoto 1 B1","city":"Eurajoki","psr_type":"Nuclear","source_category":"Nuclear","capacity_mw":890.0,"lat":61.2367,"lon":21.4408,"total_mwh":645487.5,"avg_cf":100.5,"co2_tonnes":7745.9},{"unit_name":"Olkiluoto 2 B2","city":"Eurajoki","psr_type":"Nuclear","source_category":"Nuclear","capacity_mw":890.0,"lat":61.2368,"lon":21.4415,"total_mwh":517978.7,"avg_cf":80.6,"co2_tonnes":6215.7},{"unit_name":"Loviisa 2 G22","city":"Loviisa","psr_type":"Nuclear","source_category":"Nuclear","capacity_mw":253.5,"lat":60.3722,"lon":26.3475,"total_mwh":185328.1,"avg_cf":101.3,"co2_tonnes":2223.9},{"unit_name":"Loviisa 1 G12","city":"Loviisa","psr_type":"Nuclear","source_category":"Nuclear","capacity_mw":253.5,"lat":60.3719,"lon":26.3469,"total_mwh":182713.7,"avg_cf":99.8,"co2_tonnes":2192.6},{"unit_name":"Loviisa 1 G11","city":"Loviisa","psr_type":"Nuclear","source_category":"Nuclear","capacity_mw":253.5,"lat":60.3719,"lon":26.3469,"total_mwh":181149.5,"avg_cf":99.0,"co2_tonnes":2173.8},{"unit_name":"Loviisa 2 G21","city":"Loviisa","psr_type":"Nuclear","source_category":"Nuclear","capacity_mw":253.5,"lat":60.3722,"lon":26.3475,"total_mwh":181145.0,"avg_cf":99.0,"co2_tonnes":2173.7},{"unit_name":"\u00c4\u00e4nekoski G1","city":"Aanekoski","psr_type":"Biomass","source_category":"Clean","capacity_mw":260.0,"lat":62.6019,"lon":25.7167,"total_mwh":116555.9,"avg_cf":62.1,"co2_tonnes":26807.9},{"unit_name":"Keljonlahti B1","city":"Jyvaskyla","psr_type":"Fossil Peat","source_category":"Fossil","capacity_mw":190.0,"lat":62.2019,"lon":25.7364,"total_mwh":98070.9,"avg_cf":71.5,"co2_tonnes":103955.1},{"unit_name":"Alholmens B2","city":"Pietarsaari","psr_type":"Fossil Peat","source_category":"Fossil","capacity_mw":240.0,"lat":63.7083,"lon":22.6917,"total_mwh":84192.5,"avg_cf":48.6,"co2_tonnes":89244.0},{"unit_name":"Naantali B4","city":"Naantali","psr_type":"Biomass","source_category":"Clean","capacity_mw":146.0,"lat":60.4539,"lon":22.0558,"total_mwh":81609.7,"avg_cf":77.4,"co2_tonnes":18770.2},{"unit_name":"Vuosaari VuB5","city":"Helsinki","psr_type":"Fossil Gas","source_category":"Fossil","capacity_mw":160.0,"lat":60.2236,"lon":25.1742,"total_mwh":80389.9,"avg_cf":69.6,"co2_tonnes":39391.1},{"unit_name":"Suomenoja 2 GT","city":"Espoo","psr_type":"Fossil Gas","source_category":"Fossil","capacity_mw":150.0,"lat":60.1494,"lon":24.7167,"total_mwh":78282.0,"avg_cf":72.3,"co2_tonnes":38358.2},{"unit_name":"Vuosaari VuB4","city":"Helsinki","psr_type":"Fossil Gas","source_category":"Fossil","capacity_mw":160.0,"lat":60.2236,"lon":25.1742,"total_mwh":77059.9,"avg_cf":66.7,"co2_tonnes":37759.4},{"unit_name":"Mets\u00e4 Fibre Kemi G1","city":"Kemi","psr_type":"Biomass","source_category":"Clean","capacity_mw":250.0,"lat":65.7444,"lon":24.5306,"total_mwh":75920.5,"avg_cf":42.1,"co2_tonnes":17461.7},{"unit_name":"Vaskiluoto B2","city":"Vaasa","psr_type":"Fossil Hard coal","source_category":"Fossil","capacity_mw":230.0,"lat":63.0897,"lon":21.5567,"total_mwh":68200.5,"avg_cf":41.1,"co2_tonnes":55924.4},{"unit_name":"Toppila B2","city":"Oulu","psr_type":"Fossil Peat","source_category":"Fossil","capacity_mw":120.0,"lat":65.0369,"lon":25.4322,"total_mwh":56332.1,"avg_cf":65.0,"co2_tonnes":59712.0},{"unit_name":"Sein\u00e4joki B1","city":"Seinajoki","psr_type":"Fossil Peat","source_category":"Fossil","capacity_mw":120.0,"lat":62.785,"lon":22.84,"total_mwh":55059.0,"avg_cf":63.5,"co2_tonnes":58362.5},{"unit_name":"Vuosaari VuB6","city":"Helsinki","psr_type":"Fossil Gas","source_category":"Fossil","capacity_mw":160.0,"lat":60.2236,"lon":25.1742,"total_mwh":54889.1,"avg_cf":47.5,"co2_tonnes":26895.7},{"unit_name":"Raahen Voima","city":"Raahe","psr_type":"Other","source_category":"Other","capacity_mw":125.0,"lat":64.6636,"lon":24.4325,"total_mwh":46985.5,"avg_cf":52.1,"co2_tonnes":18794.2},{"unit_name":"Kaukaan Voima G10","city":"Lappeenranta","psr_type":"Biomass","source_category":"Clean","capacity_mw":125.0,"lat":61.0644,"lon":28.2342,"total_mwh":41753.5,"avg_cf":46.3,"co2_tonnes":9603.3},{"unit_name":"Kymij\u00e4rvi B1","city":"Lahti","psr_type":"Fossil Hard coal","source_category":"Fossil","capacity_mw":170.0,"lat":60.9853,"lon":25.7219,"total_mwh":4110.2,"avg_cf":3.3,"co2_tonnes":3370.4},{"unit_name":"Meri-Pori B1","city":"Pori","psr_type":"Fossil Hard coal","source_category":"Fossil","capacity_mw":565.0,"lat":61.6306,"lon":21.4042,"total_mwh":2017.8,"avg_cf":0.5,"co2_tonnes":1654.6},{"unit_name":"Forssa GT1","city":"Forssa","psr_type":"Fossil Oil","source_category":"Fossil","capacity_mw":163.0,"lat":60.8147,"lon":23.6214,"total_mwh":149.9,"avg_cf":0.1,"co2_tonnes":97.4},{"unit_name":"Forssa GT2","city":"Forssa","psr_type":"Fossil Oil","source_category":"Fossil","capacity_mw":163.0,"lat":60.8147,"lon":23.6214,"total_mwh":142.1,"avg_cf":0.1,"co2_tonnes":92.4},{"unit_name":"Vaskiluoto B3","city":"Vaasa","psr_type":"Fossil Oil","source_category":"Fossil","capacity_mw":153.0,"lat":63.0897,"lon":21.5567,"total_mwh":0.0,"avg_cf":0.0,"co2_tonnes":0.0}]},"metadata":{"units":{"label":"Power Units (32)","file":"resources/fi_power_units_master.csv","desc":"32 Finnish power units (100 MW or larger) mapped from ENTSO-E A73 unit_mrid codes. Capacities were checked against ENTSO-E A71.","columns":["unit_mrid","unit_name","entsoe_psr_code","installed_capacity_mw","city_ascii","region_fi","operator","latitude","longitude","is_active"],"rows":[["44W-00000000009F","Naantali B4","B01","146.0","Naantali","Varsinais-Suomi","Turun Seudun Energiantuotanto","60.4539","22.0558","True"],["44W-00000000010U","\u00c4\u00e4nekoski G1","B01","260.0","Aanekoski","Keski-Suomi","Mets\u00e4 Fibre","62.6019","25.7167","True"],["44W-00000000016I","Raahen Voima","B20","125.0","Raahe","Pohjois-Pohjanmaa","Raahen Voima (SSAB)","64.6636","24.4325","True"],["44W-00000000045B","Mets\u00e4 Fibre Kemi G1","B01","250.0","Kemi","Lappi","Mets\u00e4 Fibre","65.7444","24.5306","True"],["44W-T-KT-100000D","Forssa GT1","B06","163.0","Forssa","Kanta-H\u00e4me","Fingrid (Reserve)","60.8147","23.6214","True"],["44W-T-KT-100001B","Forssa GT2","B06","163.0","Forssa","Kanta-H\u00e4me","Fingrid (Reserve)","60.8147","23.6214","True"],["44W-T-LV-100005C","Meri-Pori B1","B05","565.0","Pori","Satakunta","Fortum","61.6306","21.4042","True"],["44W-T-LV-1000078","Vaskiluoto B3","B06","153.0","Vaasa","Pohjanmaa","EPV Energia","63.0897","21.5567","True"],["44W-T-YT-100000L","Hanasaari B3","B05","105.0","Helsinki","Uusimaa","Helen Oy","60.1817","24.9711","False"],["44W-T-YT-100001J","Hanasaari B4","B05","105.0","Helsinki","Uusimaa","Helen Oy","60.1817","24.9711","False"],["44W-T-YT-100005B","Retired Coal Unit 05B","B05","0.0","Unknown","Unknown","Decommissioned","0.0","0.0","False"],["44W-T-YT-1000069","Retired Coal Unit 069","B05","0.0","Unknown","Unknown","Decommissioned","0.0","0.0","False"],["44W-T-YT-1000077","Retired Coal Unit 077","B05","0.0","Unknown","Unknown","Decommissioned","0.0","0.0","False"],["44W-T-YT-100010I","Salmisaari SaB","B05","155.0","Helsinki","Uusimaa","Helen Oy","60.1636","24.9019","False"],["44W-T-YT-100011G","Sein\u00e4joki B1","B08","120.0","Seinajoki","Etel\u00e4-Pohjanmaa","Vaskiluodon Voima","62.785","22.84","True"],["44W-T-YT-100014A","Suomenoja 2 GT","B04","150.0","Espoo","Uusimaa","Fortum","60.1494","24.7167","True"],["44W-T-YT-1000166","Toppila B2","B08","120.0","Oulu","Pohjois-Pohjanmaa","Oulun Energia","65.0369","25.4322","True"],["44W-T-YT-1000174","Vaskiluoto B2","B05","230.0","Vaasa","Pohjanmaa","Vaskiluodon Voima","63.0897","21.5567","True"],["44W-T-YT-1000182","Vuosaari VuB4","B04","160.0","Helsinki","Uusimaa","Helen Oy","60.2236","25.1742","True"],["44W-T-YT-1000190","Vuosaari VuB5","B04","160.0","Helsinki","Uusimaa","Helen Oy","60.2236","25.1742","True"],["44W-T-YT-100020F","Vuosaari VuB6","B04","160.0","Helsinki","Uusimaa","Helen Oy","60.2236","25.1742","True"],["44W-T-YT-100021D","Alholmens B2","B08","240.0","Pietarsaari","Pohjanmaa","Alholmens Kraft","63.7083","22.6917","True"],["44W-T-YT-100022B","Kaukaan Voima G10","B01","125.0","Lappeenranta","Etel\u00e4-Karjala","Kaukaan Voima (UPM)","61.0644","28.2342","True"],["44W-T-YT-1000239","Keljonlahti B1","B08","190.0","Jyvaskyla","Keski-Suomi","Alva-yhti\u00f6t","62.2019","25.7364","True"],["44W-T-YT-1000247","Kymij\u00e4rvi B1","B05","170.0","Lahti","P\u00e4ij\u00e4t-H\u00e4me","Lahti Energia","60.9853","25.7219","True"],["44W-T-YV-1000003","Loviisa 1 G11","B14","253.5","Loviisa","Uusimaa","Fortum","60.3719","26.3469","True"],["44W-T-YV-1000011","Loviisa 1 G12","B14","253.5","Loviisa","Uusimaa","Fortum","60.3719","26.3469","True"],["44W-T-YV-100003Y","Loviisa 2 G21","B14","253.5","Loviisa","Uusimaa","Fortum","60.3722","26.3475","True"],["44W-T-YV-100004W","Loviisa 2 G22","B14","253.5","Loviisa","Uusimaa","Fortum","60.3722","26.3475","True"],["44W-T-YV-100005U","Olkiluoto 1 B1","B14","890.0","Eurajoki","Satakunta","Teollisuuden Voima (TVO)","61.2367","21.4408","True"],["44W-T-YV-100006S","Olkiluoto 2 B2","B14","890.0","Eurajoki","Satakunta","Teollisuuden Voima (TVO)","61.2368","21.4415","True"],["44W-T-YV-100007Q","Olkiluoto 3 B3","B14","1600.0","Eurajoki","Satakunta","Teollisuuden Voima (TVO)","61.2369","21.4422","True"]]},"fuels":{"label":"Fuel & CO2 Factors (15)","file":"resources/psr_fuel_type_mapping.csv","desc":"15 ENTSO-E PSR fuel codes mapped to fuel groups and IPCC AR5 median lifecycle CO2 factors (gCO2/kWh).","columns":["entsoe_psr_code","psr_type","fuel_category","source_category","is_renewable","is_dispatchable","carbon_g_per_kwh"],"rows":[["B01","Biomass","Biomass","Clean","True","True","230.0"],["B04","Fossil Gas","Fossil Gas","Fossil","False","True","490.0"],["B05","Fossil Hard coal","Fossil Coal","Fossil","False","True","820.0"],["B06","Fossil Oil","Fossil Oil","Fossil","False","True","650.0"],["B08","Fossil Peat","Fossil Peat","Fossil","False","True","1060.0"],["B11","Hydro Run-of-river and poundage","Hydro","Clean","True","True","24.0"],["B12","Hydro Water Reservoir","Hydro","Clean","True","True","24.0"],["B14","Nuclear","Nuclear","Nuclear","False","True","12.0"],["B15","Other renewable","Other Renewable","Clean","True","False","38.0"],["B16","Solar","Solar","Clean","True","False","41.0"],["B17","Waste","Waste","Other","False","True","350.0"],["B18","Wind Offshore","Wind","Clean","True","False","12.0"],["B19","Wind Onshore","Wind","Clean","True","False","11.0"],["B20","Other","Other","Other","False","True","400.0"],["B25","Energy storage","Energy Storage","Clean","False","True","0.0"]]},"cities":{"label":"Finnish Cities (28)","file":"resources/fi_cities_coordinates.csv","desc":"28 Finnish municipalities including power plant host cities such as Eurajoki and Loviisa.","columns":["city","city_ascii","lat","lng","admin_name","population"],"rows":[["Helsinki","Helsinki","60.1708","24.9375","Uusimaa","694392"],["Espoo","Espoo","60.2056","24.6556","Uusimaa","325716"],["Tampere","Tampere","61.4981","23.76","Pirkanmaa","263337"],["Vantaa","Vantaa","60.2944","25.0403","Uusimaa","252956"],["Oulu","Oulu","65.0142","25.4719","Pohjois-Pohjanmaa","217469"],["Turku","Turku","60.4517","22.2669","Varsinais-Suomi","209633"],["Jyv\u00e4skyl\u00e4","Jyvaskyla","62.2403","25.7444","Keski-Suomi","149895"],["Kuopio","Kuopio","62.8925","27.6783","Pohjois-Savo","126572"],["Lahti","Lahti","60.9804","25.655","P\u00e4ij\u00e4t-H\u00e4me","121832"],["Pori","Pori","61.4867","21.7975","Satakunta","83010"],["Joensuu","Joensuu","62.6","29.7639","Pohjois-Karjala","79129"],["Kouvola","Kouvola","60.8681","26.7042","Kymenlaakso","77625"],["Lappeenranta","Lappeenranta","61.0583","28.1861","Etel\u00e4-Karjala","73241"],["Vaasa","Vaasa","63.0951","21.6165","Pohjanmaa","71209"],["H\u00e4meenlinna","Hameenlinna","60.9944","24.4667","Kanta-H\u00e4me","68614"],["Sein\u00e4joki","Seinajoki","62.7903","22.8403","Etel\u00e4-Pohjanmaa","67283"],["Rovaniemi","Rovaniemi","66.5028","25.7285","Lappi","66191"],["Mikkeli","Mikkeli","61.6875","27.2736","Etel\u00e4-Savo","51551"],["Kotka","Kotka","60.4667","26.9458","Kymenlaakso","50029"],["Kokkola","Kokkola","63.8376","23.132","Keski-Pohjanmaa","48338"],["Raahe","Raahe","64.6847","24.4792","Pohjois-Pohjanmaa","23797"],["Kemi","Kemi","65.7364","24.5636","Lappi","19371"],["Naantali","Naantali","60.4675","22.0264","Varsinais-Suomi","19999"],["Pietarsaari","Pietarsaari","63.6749","22.7026","Pohjanmaa","19475"],["\u00c4\u00e4nekoski","Aanekoski","62.6044","25.7267","Keski-Suomi","17971"],["Forssa","Forssa","60.8147","23.6214","Kanta-H\u00e4me","16469"],["Loviisa","Loviisa","60.4566","26.2251","Uusimaa","14557"],["Eurajoki","Eurajoki","61.2014","21.7306","Satakunta","9143"]]},"regions":{"label":"Finnish Regions (19)","file":"resources/fi_regions_coordinates.csv","desc":"19 Finnish regions with English and Finnish names and center coordinates.","columns":["region","region_fi","latitude","longitude"],"rows":[["Uusimaa","Uusimaa","60.25","24.75"],["Southwest Finland","Varsinais-Suomi","60.5","22.45"],["Satakunta","Satakunta","61.5","22.0"],["Tavastia Proper","Kanta-H\u00e4me","60.9","24.3"],["Pirkanmaa","Pirkanmaa","61.7","23.7"],["P\u00e4ij\u00e4nne Tavastia","P\u00e4ij\u00e4t-H\u00e4me","61.15","25.6"],["Kymenlaakso","Kymenlaakso","60.75","26.8"],["South Karelia","Etel\u00e4-Karjala","61.15","28.4"],["South Savo","Etel\u00e4-Savo","61.85","27.8"],["North Savo","Pohjois-Savo","63.1","27.5"],["North Karelia","Pohjois-Karjala","62.85","30.1"],["Central Finland","Keski-Suomi","62.55","25.55"],["South Ostrobothnia","Etel\u00e4-Pohjanmaa","62.75","23.0"],["Ostrobothnia","Pohjanmaa","63.1","21.8"],["Central Ostrobothnia","Keski-Pohjanmaa","63.6","24.1"],["North Ostrobothnia","Pohjois-Pohjanmaa","64.8","26.2"],["Kainuu","Kainuu","64.5","28.5"],["Lapland","Lappi","67.5","26.5"],["\u00c5land","Ahvenanmaa","60.2","20.0"]]}},"raw":{"daily":{"label":"Daily Summary (91 rows)","file":"daily_summary_nov2025_jan2026.csv","desc":"All 91 full winter days aggregated from the 15-minute Silver Parquet tables.","columns":["date","total_mwh","Nuclear","Wind","Hydro","Biomass","Fossil Gas","Others","est_co2_t","co2_g_kwh","price_eur_mwh","vaasa_wind_ms","helsinki_temp_c"],"rows":[["2025-11-01","174111.0","92136.2","9614.1","39446.4","22365.0","325.1","10224.3","13388.1","76.9","53.4","2.4","7.3"],["2025-11-02","249254.4","100423.9","85119.2","31863.9","22400.0","351.3","9096.0","13736.0","55.1","6.4","4.7","8.5"],["2025-11-03","221990.6","100346.8","52942.2","36281.1","22409.6","349.1","9661.8","13505.4","60.8","25.5","4.6","9.5"],["2025-11-04","251871.9","89285.6","109943.6","25281.5","18028.4","333.0","8999.8","12067.7","47.9","3.0","6.9","8.9"],["2025-11-05","242300.5","93944.7","97399.5","28311.5","14387.6","327.0","7930.2","10939.4","45.1","8.1","4.2","11.0"],["2025-11-06","229479.7","100205.3","71237.3","31623.5","17052.0","349.2","9012.4","11877.2","51.8","21.4","4.5","10.9"],["2025-11-07","197409.6","101033.2","21928.3","42810.1","19474.0","340.7","11823.3","13795.2","69.9","59.3","1.7","10.6"],["2025-11-08","192150.1","101034.2","22480.8","37514.0","19892.5","381.8","10846.8","13372.1","69.6","46.0","2.7","9.5"],["2025-11-09","215882.7","101000.3","51388.9","34855.7","18278.4","388.8","9970.5","12898.9","59.7","28.2","3.3","8.4"],["2025-11-10","216477.4","101061.2","23276.1","43916.6","24754.6","8394.1","15074.9","21891.1","101.1","79.4","1.4","5.5"],["2025-11-11","228698.5","101044.3","41871.4","44675.8","26786.2","518.3","13802.5","17671.6","77.3","62.6","3.7","6.3"],["2025-11-12","295195.3","95217.8","139365.7","29636.7","21369.2","435.2","9170.7","13916.9","47.1","6.3","8.0","8.4"],["2025-11-13","271094.0","94728.7","120369.7","24905.2","21463.2","533.4","9093.8","13725.1","50.6","9.9","7.5","9.0"],["2025-11-14","257500.9","100089.2","82083.0","37679.1","24741.5","607.7","12300.3","16511.7","64.1","41.9","4.6","2.7"],["2025-11-15","278324.6","94865.4","126041.6","27050.6","20555.5","607.5","9203.9","13794.9","49.6","6.7","7.8","0.9"],["2025-11-16","218672.1","100793.6","43553.9","34909.5","26837.0","609.1","11968.9","16281.1","74.5","36.1","3.3","4.9"],["2025-11-17","210131.0","101188.4","6478.2","42200.6","31758.4","11092.9","17412.5","26362.6","125.5","78.9","2.8","3.0"],["2025-11-18","218301.3","101185.8","5296.7","44793.8","32778.0","16198.9","18048.2","29698.1","136.0","109.3","2.6","-1.1"],["2025-11-19","248985.8","101269.5","32469.0","45217.0","34507.2","16496.4","19026.7","31270.3","125.6","121.3","1.7","-2.9"],["2025-11-20","276720.2","101284.3","63704.5","45179.2","34103.7","14017.7","18430.9","30460.4","110.1","124.8","3.8","2.5"],["2025-11-21","235755.9","101310.2","24453.7","42020.0","33203.6","15828.7","18939.7","30620.0","129.9","142.5","3.1","2.3"],["2025-11-22","277653.2","100802.8","111541.1","26685.0","25969.0","952.4","11703.0","16968.0","61.1","29.4","6.2","1.6"],["2025-11-23","244977.0","101311.8","69777.2","34301.2","25255.0","590.9","13740.9","17558.4","71.7","52.2","3.5","6.1"],["2025-11-24","229940.2","101212.6","28588.7","38822.7","31453.1","10093.2","19769.9","28193.7","122.6","111.0","4.0","3.9"],["2025-11-25","258156.8","100593.1","46663.1","40151.6","33720.0","14241.9","22787.1","33670.9","130.4","118.2","3.2","0.2"],["2025-11-26","278820.8","98561.2","108081.9","31685.8","26023.0","1723.1","12745.9","18286.0","65.6","25.5","3.7","-1.6"],["2025-11-27","303383.2","95026.6","149026.2","25970.6","23190.4","909.0","9260.5","15377.8","50.7","4.6","7.3","1.0"],["2025-11-28","287810.2","92778.2","138990.4","23719.8","23140.1","584.3","8597.5","14235.3","49.5","3.3","7.9","6.5"],["2025-11-29","280760.3","86845.7","139649.6","22540.7","22992.7","598.2","8133.4","13772.6","49.1","1.0","10.6","6.7"],["2025-11-30","259411.4","97752.0","96427.0","31560.0","23309.6","607.4","9755.3","14329.4","55.2","23.5","4.6","6.6"],["2025-12-01","265884.4","101378.5","90076.3","37047.4","25931.4","604.0","10846.8","15741.3","59.2","52.9","3.7","4.8"],["2025-12-02","262557.5","101334.2","92072.4","32180.5","25212.3","1532.9","10225.3","15536.1","59.2","43.7","5.9","6.0"],["2025-12-03","290735.5","101335.6","124019.4","34838.5","21026.3","602.9","8912.9","13824.1","47.5","18.9","6.8","5.0"],["2025-12-04","260110.1","101390.8","58974.0","45861.9","29825.7","11310.0","12747.7","23600.7","90.7","96.2","3.8","3.6"],["2025-12-05","223988.2","101053.8","12847.3","47911.4","33584.6","12614.3","15976.8","26989.6","120.5","119.5","2.3","5.2"],["2025-12-06","245369.5","101476.2","65149.0","41500.4","26651.2","829.3","9763.6","15658.4","63.8","29.2","5.0","5.6"],["2025-12-07","292362.0","101503.9","114277.0","40662.0","25891.3","604.4","9423.4","15881.5","54.3","22.6","5.3","4.2"],["2025-12-08","252771.5","101501.8","70456.4","40520.6","27885.4","840.6","11566.7","17124.0","67.7","45.0","3.6","3.9"],["2025-12-09","216784.3","101454.2","18164.4","47629.0","29993.6","4210.4","15332.7","21401.8","98.7","71.5","2.8","5.8"],["2025-12-10","216449.7","100731.8","28097.1","45023.0","29063.6","776.2","12758.0","17511.6","80.9","42.3","3.4","3.7"],["2025-12-11","217676.0","101457.2","29080.1","44969.2","28066.2","1333.3","12770.0","18144.0","83.4","45.7","3.1","6.7"],["2025-12-12","264480.7","101427.1","57876.1","42015.3","33599.2","13336.3","16226.7","28292.5","107.0","83.3","3.2","-1.3"],["2025-12-13","257808.9","101441.1","64451.6","39311.3","29976.5","7501.2","15127.2","23934.4","92.8","67.6","5.0","-2.4"],["2025-12-14","291275.1","101427.6","122874.0","31564.6","23881.3","1107.8","10419.8","16188.3","55.6","27.8","6.2","0.5"],["2025-12-15","245452.2","99924.6","73669.0","37542.4","22615.5","1042.8","10658.0","15217.7","62.0","18.3","3.8","5.4"],["2025-12-16","220542.8","101251.2","38787.3","42980.5","25723.4","974.5","10825.7","15838.6","71.8","33.3","2.3","6.6"],["2025-12-17","239363.2","101454.6","63962.4","39921.2","23542.4","1113.3","9369.3","14717.3","61.5","25.2","4.1","6.4"],["2025-12-18","251417.8","101485.4","85418.4","33991.9","21014.6","954.9","8552.7","13853.3","55.1","7.7","6.7","5.2"],["2025-12-19","276213.1","97067.3","116331.7","30525.0","22398.8","902.7","8987.6","14495.7","52.5","2.7","6.9","6.2"],["2025-12-20","254498.5","95719.8","96373.2","29443.2","22125.9","920.7","9915.7","14498.5","57.0","2.9","6.3","6.9"],["2025-12-21","229634.2","99490.5","60414.9","36401.6","21731.8","909.3","10686.2","14671.8","63.9","7.2","3.4","4.4"],["2025-12-22","232113.7","98586.2","35444.7","46417.7","24520.6","8393.4","18751.1","24925.7","107.4","56.3","3.2","0.4"],["2025-12-23","255298.4","97162.0","68861.1","49196.6","24817.4","717.3","14543.9","18095.6","70.9","33.5","3.3","-4.2"],["2025-12-24","245900.5","95009.6","76430.7","39459.0","22734.2","408.7","11858.3","15184.0","61.7","20.4","3.3","-1.0"],["2025-12-25","278301.4","88101.4","130141.4","29831.0","20338.0","410.8","9478.8","13519.9","48.6","0.8","8.5","4.2"],["2025-12-26","241797.3","90434.9","91679.5","30989.4","17128.0","410.4","11155.2","13100.9","54.2","3.0","3.3","3.4"],["2025-12-27","263881.9","88156.3","112702.7","34904.4","16232.1","418.2","11468.2","13352.6","50.6","1.2","11.3","2.8"],["2025-12-28","255730.4","94140.6","100656.8","32536.6","15855.7","394.7","12145.9","13603.9","53.2","2.6","7.2","-0.1"],["2025-12-29","288932.2","94889.2","134954.1","28507.5","17786.2","410.2","12385.0","14583.9","50.5","3.2","10.5","-0.9"],["2025-12-30","292591.4","100204.7","114814.2","35630.6","23425.9","2726.9","15789.0","19658.6","67.2","30.6","7.7","-4.1"],["2025-12-31","265449.1","100690.9","59716.0","38908.2","31169.6","11845.5","23119.0","31672.8","119.3","98.8","2.4","-9.2"],["2026-01-01","251295.5","100509.8","59475.0","34824.4","28671.0","4932.7","22882.5","26618.7","105.9","66.3","4.2","-7.9"],["2026-01-02","273366.7","91531.8","88660.7","38953.9","28880.8","3793.4","21546.0","25644.8","93.8","37.6","6.0","-3.5"],["2026-01-03","272693.5","93971.9","80225.9","38708.3","29877.2","8356.2","21553.9","28664.9","105.1","70.6","5.4","-6.1"],["2026-01-04","290211.1","101490.8","74533.0","40510.7","33345.7","13973.6","26357.3","36271.3","125.0","96.1","3.2","-10.7"],["2026-01-05","271571.4","100104.9","35019.0","46184.8","35545.6","21975.0","32742.1","44593.3","164.2","145.6","4.1","-13.6"],["2026-01-06","275672.8","101387.5","42352.7","47219.7","34531.0","19607.6","30574.2","41780.7","151.6","129.5","3.0","-6.1"],["2026-01-07","288638.5","101600.6","70153.8","46297.4","31725.6","14426.8","24434.2","34369.9","119.1","82.1","5.6","-5.0"],["2026-01-08","314309.2","101571.9","111604.7","38993.2","26158.4","12340.1","23641.0","32069.7","102.0","79.4","5.8","-11.6"],["2026-01-09","307885.9","101592.0","94639.0","38899.4","30107.4","14443.7","28204.4","37414.7","121.5","124.2","4.4","-12.2"],["2026-01-10","347806.0","101163.4","146727.4","31231.9","32916.0","9658.6","26108.6","34411.2","98.9","92.3","3.9","-10.7"],["2026-01-11","325686.3","101612.2","114046.0","36071.7","35680.8","13374.9","24900.7","35609.4","109.3","90.1","4.4","-6.7"],["2026-01-12","310763.1","101364.2","81732.2","42526.2","36180.8","20887.0","28072.7","40819.1","131.4","127.4","3.2","-5.9"],["2026-01-13","264112.9","101616.4","32727.7","48018.9","35452.3","19246.1","27051.4","39056.6","147.9","100.8","3.7","-4.7"],["2026-01-14","275588.6","101622.4","66352.6","45786.2","36123.6","4302.0","21401.7","27238.9","98.8","42.2","5.0","-4.3"],["2026-01-15","293605.2","101615.5","89312.0","43593.1","33250.2","6477.1","19357.3","26499.0","90.3","80.4","4.8","-4.8"],["2026-01-16","295229.7","101593.6","110524.1","38165.2","28141.1","1000.2","15805.5","20068.6","68.0","46.3","6.2","-1.6"],["2026-01-17","290328.2","101587.8","111411.8","36420.2","25889.0","764.7","14254.7","18503.1","63.7","37.8","6.3","-2.6"],["2026-01-18","235075.6","101546.3","30895.9","41264.4","32271.9","10377.7","18719.5","27121.2","115.4","89.8","2.8","0.4"],["2026-01-19","231847.3","101441.8","6910.8","44081.1","35025.6","17403.6","26984.5","37662.5","162.4","134.3","2.6","-0.2"],["2026-01-20","241707.4","101213.1","6182.4","47875.2","35452.0","21595.5","29389.3","41715.4","172.6","163.9","2.6","-2.4"],["2026-01-21","238594.1","101640.3","2792.0","47214.0","37608.2","19432.0","29907.6","40663.8","170.4","112.4","3.2","-1.9"],["2026-01-22","241103.1","101659.4","1138.6","46066.8","40233.4","22187.5","29817.5","42630.5","176.8","132.1","2.1","-4.5"],["2026-01-23","246212.9","101650.2","827.7","47885.1","40640.9","23308.2","31900.8","45300.2","184.0","158.0","1.6","-7.4"],["2026-01-24","239709.9","101605.0","4340.5","42634.2","37667.2","22667.1","30795.8","43629.8","182.0","125.2","2.1","-7.2"],["2026-01-25","260899.5","101615.9","36984.6","40599.5","35899.2","17730.9","28069.4","38513.5","147.6","106.8","4.3","-6.9"],["2026-01-26","258527.3","101532.4","23168.0","43351.6","38658.6","19275.0","32541.8","43375.8","167.8","160.5","3.8","-6.1"],["2026-01-27","251590.7","101619.8","10728.0","44101.1","38763.6","22863.3","33514.9","46245.8","183.8","215.8","3.0","-6.9"],["2026-01-28","248445.4","101612.8","2714.9","45234.6","38746.3","25254.6","34882.1","47798.4","192.4","174.9","2.1","-9.6"],["2026-01-29","254995.3","101606.0","8488.2","43502.6","40372.4","25968.7","35057.5","48893.4","191.7","206.5","3.0","-11.2"],["2026-01-30","254876.2","101582.8","2579.6","44854.2","41885.0","25856.3","38118.3","50994.1","200.1","248.1","2.5","-13.3"]]},"fuel_15m":{"label":"15-min Fuel Mix (Latest 150 rows)","file":"silver_fuel_generation_sample.csv","desc":"Latest 150 rows from data/silver/entsoe/fuel_generation (107,720 total rows in Silver Parquet).","columns":["start_time_utc","start_time_helsinki","entsoe_psr_code","generation_mw","source_resolution"],"rows":[["2026-01-30 23:45:00","2026-01-31 01:45:00","B01","1688.5","PT15M"],["2026-01-30 23:45:00","2026-01-31 01:45:00","B04","861.43","PT15M"],["2026-01-30 23:45:00","2026-01-31 01:45:00","B05","235.7","PT15M"],["2026-01-30 23:45:00","2026-01-31 01:45:00","B06","0.0","PT15M"],["2026-01-30 23:45:00","2026-01-31 01:45:00","B08","516.01","PT15M"],["2026-01-30 23:45:00","2026-01-31 01:45:00","B11","1422.1","PT15M"],["2026-01-30 23:45:00","2026-01-31 01:45:00","B14","4232.1","PT15M"],["2026-01-30 23:45:00","2026-01-31 01:45:00","B15","86.0","PT15M"],["2026-01-30 23:45:00","2026-01-31 01:45:00","B16","0.0","PT15M"],["2026-01-30 23:45:00","2026-01-31 01:45:00","B17","73.3","PT15M"],["2026-01-30 23:45:00","2026-01-31 01:45:00","B19","779.96","PT15M"],["2026-01-30 23:45:00","2026-01-31 01:45:00","B20","456.49","PT15M"],["2026-01-30 23:45:00","2026-01-31 01:45:00","B25","23.006","PT15M"],["2026-01-30 23:30:00","2026-01-31 01:30:00","B01","1669.1","PT15M"],["2026-01-30 23:30:00","2026-01-31 01:30:00","B04","888.52","PT15M"],["2026-01-30 23:30:00","2026-01-31 01:30:00","B05","236.82","PT15M"],["2026-01-30 23:30:00","2026-01-31 01:30:00","B06","0.0","PT15M"],["2026-01-30 23:30:00","2026-01-31 01:30:00","B08","523.02","PT15M"],["2026-01-30 23:30:00","2026-01-31 01:30:00","B11","1448.3","PT15M"],["2026-01-30 23:30:00","2026-01-31 01:30:00","B14","4231.0","PT15M"],["2026-01-30 23:30:00","2026-01-31 01:30:00","B15","86.0","PT15M"],["2026-01-30 23:30:00","2026-01-31 01:30:00","B16","0.0","PT15M"],["2026-01-30 23:30:00","2026-01-31 01:30:00","B17","73.3","PT15M"],["2026-01-30 23:30:00","2026-01-31 01:30:00","B19","740.7","PT15M"],["2026-01-30 23:30:00","2026-01-31 01:30:00","B20","468.73","PT15M"],["2026-01-30 23:30:00","2026-01-31 01:30:00","B25","56.979","PT15M"],["2026-01-30 23:15:00","2026-01-31 01:15:00","B01","1695.5","PT15M"],["2026-01-30 23:15:00","2026-01-31 01:15:00","B04","929.93","PT15M"],["2026-01-30 23:15:00","2026-01-31 01:15:00","B05","256.29","PT15M"],["2026-01-30 23:15:00","2026-01-31 01:15:00","B06","0.0","PT15M"],["2026-01-30 23:15:00","2026-01-31 01:15:00","B08","547.15","PT15M"],["2026-01-30 23:15:00","2026-01-31 01:15:00","B11","1433.9","PT15M"],["2026-01-30 23:15:00","2026-01-31 01:15:00","B14","4232.2","PT15M"],["2026-01-30 23:15:00","2026-01-31 01:15:00","B15","86.0","PT15M"],["2026-01-30 23:15:00","2026-01-31 01:15:00","B16","0.0","PT15M"],["2026-01-30 23:15:00","2026-01-31 01:15:00","B17","73.3","PT15M"],["2026-01-30 23:15:00","2026-01-31 01:15:00","B19","701.33","PT15M"],["2026-01-30 23:15:00","2026-01-31 01:15:00","B20","470.19","PT15M"],["2026-01-30 23:15:00","2026-01-31 01:15:00","B25","19.564","PT15M"],["2026-01-30 23:00:00","2026-01-31 01:00:00","B01","1714.9","PT15M"],["2026-01-30 23:00:00","2026-01-31 01:00:00","B04","952.83","PT15M"],["2026-01-30 23:00:00","2026-01-31 01:00:00","B05","267.38","PT15M"],["2026-01-30 23:00:00","2026-01-31 01:00:00","B06","0.0","PT15M"],["2026-01-30 23:00:00","2026-01-31 01:00:00","B08","559.06","PT15M"],["2026-01-30 23:00:00","2026-01-31 01:00:00","B11","1444.9","PT15M"],["2026-01-30 23:00:00","2026-01-31 01:00:00","B14","4231.0","PT15M"],["2026-01-30 23:00:00","2026-01-31 01:00:00","B15","87.4","PT15M"],["2026-01-30 23:00:00","2026-01-31 01:00:00","B16","0.0","PT15M"],["2026-01-30 23:00:00","2026-01-31 01:00:00","B17","73.3","PT15M"],["2026-01-30 23:00:00","2026-01-31 01:00:00","B19","665.53","PT15M"],["2026-01-30 23:00:00","2026-01-31 01:00:00","B20","461.5","PT15M"],["2026-01-30 23:00:00","2026-01-31 01:00:00","B25","31.168","PT15M"],["2026-01-30 22:45:00","2026-01-31 00:45:00","B01","1717.5","PT15M"],["2026-01-30 22:45:00","2026-01-31 00:45:00","B04","1000.2","PT15M"],["2026-01-30 22:45:00","2026-01-31 00:45:00","B05","269.7","PT15M"],["2026-01-30 22:45:00","2026-01-31 00:45:00","B06","0.0","PT15M"],["2026-01-30 22:45:00","2026-01-31 00:45:00","B08","556.69","PT15M"],["2026-01-30 22:45:00","2026-01-31 00:45:00","B11","1522.6","PT15M"],["2026-01-30 22:45:00","2026-01-31 00:45:00","B14","4231.7","PT15M"],["2026-01-30 22:45:00","2026-01-31 00:45:00","B15","89.934","PT15M"],["2026-01-30 22:45:00","2026-01-31 00:45:00","B16","0.0","PT15M"],["2026-01-30 22:45:00","2026-01-31 00:45:00","B17","73.3","PT15M"],["2026-01-30 22:45:00","2026-01-31 00:45:00","B19","659.0","PT15M"],["2026-01-30 22:45:00","2026-01-31 00:45:00","B20","470.97","PT15M"],["2026-01-30 22:45:00","2026-01-31 00:45:00","B25","37.755","PT15M"],["2026-01-30 22:30:00","2026-01-31 00:30:00","B01","1710.1","PT15M"],["2026-01-30 22:30:00","2026-01-31 00:30:00","B04","1014.9","PT15M"],["2026-01-30 22:30:00","2026-01-31 00:30:00","B05","262.74","PT15M"],["2026-01-30 22:30:00","2026-01-31 00:30:00","B06","0.0","PT15M"],["2026-01-30 22:30:00","2026-01-31 00:30:00","B08","555.49","PT15M"],["2026-01-30 22:30:00","2026-01-31 00:30:00","B11","1480.8","PT15M"],["2026-01-30 22:30:00","2026-01-31 00:30:00","B14","4230.6","PT15M"],["2026-01-30 22:30:00","2026-01-31 00:30:00","B15","90.3","PT15M"],["2026-01-30 22:30:00","2026-01-31 00:30:00","B16","0.0","PT15M"],["2026-01-30 22:30:00","2026-01-31 00:30:00","B17","73.3","PT15M"],["2026-01-30 22:30:00","2026-01-31 00:30:00","B19","604.89","PT15M"],["2026-01-30 22:30:00","2026-01-31 00:30:00","B20","469.62","PT15M"],["2026-01-30 22:30:00","2026-01-31 00:30:00","B25","29.905","PT15M"],["2026-01-30 22:15:00","2026-01-31 00:15:00","B01","1695.1","PT15M"],["2026-01-30 22:15:00","2026-01-31 00:15:00","B04","1017.5","PT15M"],["2026-01-30 22:15:00","2026-01-31 00:15:00","B05","245.71","PT15M"],["2026-01-30 22:15:00","2026-01-31 00:15:00","B06","0.0","PT15M"],["2026-01-30 22:15:00","2026-01-31 00:15:00","B08","557.09","PT15M"],["2026-01-30 22:15:00","2026-01-31 00:15:00","B11","1464.7","PT15M"],["2026-01-30 22:15:00","2026-01-31 00:15:00","B14","4230.0","PT15M"],["2026-01-30 22:15:00","2026-01-31 00:15:00","B15","90.3","PT15M"],["2026-01-30 22:15:00","2026-01-31 00:15:00","B16","0.0","PT15M"],["2026-01-30 22:15:00","2026-01-31 00:15:00","B17","73.86","PT15M"],["2026-01-30 22:15:00","2026-01-31 00:15:00","B19","526.03","PT15M"],["2026-01-30 22:15:00","2026-01-31 00:15:00","B20","464.27","PT15M"],["2026-01-30 22:15:00","2026-01-31 00:15:00","B25","52.481","PT15M"],["2026-01-30 22:00:00","2026-01-31 00:00:00","B01","1699.9","PT15M"],["2026-01-30 22:00:00","2026-01-31 00:00:00","B04","1051.3","PT15M"],["2026-01-30 22:00:00","2026-01-31 00:00:00","B05","272.06","PT15M"],["2026-01-30 22:00:00","2026-01-31 00:00:00","B06","0.0","PT15M"],["2026-01-30 22:00:00","2026-01-31 00:00:00","B08","566.08","PT15M"],["2026-01-30 22:00:00","2026-01-31 00:00:00","B11","1475.9","PT15M"],["2026-01-30 22:00:00","2026-01-31 00:00:00","B14","4232.4","PT15M"],["2026-01-30 22:00:00","2026-01-31 00:00:00","B15","91.18","PT15M"],["2026-01-30 22:00:00","2026-01-31 00:00:00","B16","0.0","PT15M"],["2026-01-30 22:00:00","2026-01-31 00:00:00","B17","76.66","PT15M"],["2026-01-30 22:00:00","2026-01-31 00:00:00","B19","483.36","PT15M"],["2026-01-30 22:00:00","2026-01-31 00:00:00","B20","465.35","PT15M"],["2026-01-30 22:00:00","2026-01-31 00:00:00","B25","29.31","PT15M"],["2026-01-30 21:45:00","2026-01-30 23:45:00","B01","1699.3","PT15M"],["2026-01-30 21:45:00","2026-01-30 23:45:00","B04","1069.5","PT15M"],["2026-01-30 21:45:00","2026-01-30 23:45:00","B05","304.91","PT15M"],["2026-01-30 21:45:00","2026-01-30 23:45:00","B06","0.0","PT15M"],["2026-01-30 21:45:00","2026-01-30 23:45:00","B08","572.6","PT15M"],["2026-01-30 21:45:00","2026-01-30 23:45:00","B11","1510.6","PT15M"],["2026-01-30 21:45:00","2026-01-30 23:45:00","B14","4231.9","PT15M"],["2026-01-30 21:45:00","2026-01-30 23:45:00","B15","94.627","PT15M"],["2026-01-30 21:45:00","2026-01-30 23:45:00","B16","0.0","PT15M"],["2026-01-30 21:45:00","2026-01-30 23:45:00","B17","77.5","PT15M"],["2026-01-30 21:45:00","2026-01-30 23:45:00","B19","465.53","PT15M"],["2026-01-30 21:45:00","2026-01-30 23:45:00","B20","468.68","PT15M"],["2026-01-30 21:45:00","2026-01-30 23:45:00","B25","19.849","PT15M"],["2026-01-30 21:30:00","2026-01-30 23:30:00","B01","1694.8","PT15M"],["2026-01-30 21:30:00","2026-01-30 23:30:00","B04","1073.3","PT15M"],["2026-01-30 21:30:00","2026-01-30 23:30:00","B05","304.69","PT15M"],["2026-01-30 21:30:00","2026-01-30 23:30:00","B06","0.0","PT15M"],["2026-01-30 21:30:00","2026-01-30 23:30:00","B08","572.13","PT15M"],["2026-01-30 21:30:00","2026-01-30 23:30:00","B11","1541.0","PT15M"],["2026-01-30 21:30:00","2026-01-30 23:30:00","B14","4231.5","PT15M"],["2026-01-30 21:30:00","2026-01-30 23:30:00","B15","94.7","PT15M"],["2026-01-30 21:30:00","2026-01-30 23:30:00","B16","0.0","PT15M"],["2026-01-30 21:30:00","2026-01-30 23:30:00","B17","76.546","PT15M"],["2026-01-30 21:30:00","2026-01-30 23:30:00","B19","422.36","PT15M"],["2026-01-30 21:30:00","2026-01-30 23:30:00","B20","465.84","PT15M"],["2026-01-30 21:30:00","2026-01-30 23:30:00","B25","43.687","PT15M"],["2026-01-30 21:15:00","2026-01-30 23:15:00","B01","1714.1","PT15M"],["2026-01-30 21:15:00","2026-01-30 23:15:00","B04","1089.6","PT15M"],["2026-01-30 21:15:00","2026-01-30 23:15:00","B05","313.01","PT15M"],["2026-01-30 21:15:00","2026-01-30 23:15:00","B06","0.0","PT15M"],["2026-01-30 21:15:00","2026-01-30 23:15:00","B08","585.53","PT15M"],["2026-01-30 21:15:00","2026-01-30 23:15:00","B11","1607.6","PT15M"],["2026-01-30 21:15:00","2026-01-30 23:15:00","B14","4232.8","PT15M"],["2026-01-30 21:15:00","2026-01-30 23:15:00","B15","94.7","PT15M"],["2026-01-30 21:15:00","2026-01-30 23:15:00","B16","0.0","PT15M"],["2026-01-30 21:15:00","2026-01-30 23:15:00","B17","75.3","PT15M"],["2026-01-30 21:15:00","2026-01-30 23:15:00","B19","382.86","PT15M"],["2026-01-30 21:15:00","2026-01-30 23:15:00","B20","462.84","PT15M"],["2026-01-30 21:15:00","2026-01-30 23:15:00","B25","45.353","PT15M"],["2026-01-30 21:00:00","2026-01-30 23:00:00","B01","1753.8","PT15M"],["2026-01-30 21:00:00","2026-01-30 23:00:00","B04","1098.9","PT15M"],["2026-01-30 21:00:00","2026-01-30 23:00:00","B05","310.05","PT15M"],["2026-01-30 21:00:00","2026-01-30 23:00:00","B06","0.0","PT15M"],["2026-01-30 21:00:00","2026-01-30 23:00:00","B08","589.89","PT15M"],["2026-01-30 21:00:00","2026-01-30 23:00:00","B11","1727.8","PT15M"],["2026-01-30 21:00:00","2026-01-30 23:00:00","B14","4232.3","PT15M"]]},"unit_15m":{"label":"15-min Power Units (Latest 150 rows)","file":"silver_unit_generation_sample.csv","desc":"Latest 150 rows from data/silver/entsoe/unit_generation (256,792 total rows in Silver Parquet).","columns":["start_time_utc","start_time_helsinki","unit_mrid","unit_name","entsoe_psr_code","generation_mw"],"rows":[["2026-01-30 23:45:00","2026-01-31 01:45:00","44W-00000000009F","Naantali B4","B01","142.31"],["2026-01-30 23:45:00","2026-01-31 01:45:00","44W-00000000010U","\u00c4\u00e4nekoski G1","B01","191.98"],["2026-01-30 23:45:00","2026-01-31 01:45:00","44W-00000000016I","Raahen Voima","B20","76.099"],["2026-01-30 23:45:00","2026-01-31 01:45:00","44W-00000000045B","Mets\u00e4 Fibre Kemi G1","B01","147.93"],["2026-01-30 23:45:00","2026-01-31 01:45:00","44W-T-KT-100000D","Forssa GT1","B06","0.0"],["2026-01-30 23:45:00","2026-01-31 01:45:00","44W-T-KT-100001B","Forssa GT2","B06","0.0"],["2026-01-30 23:45:00","2026-01-31 01:45:00","44W-T-LV-100005C","Meri-Pori B1","B05","2.6704"],["2026-01-30 23:45:00","2026-01-31 01:45:00","44W-T-LV-1000078","Vaskiluoto B3","B06","0.0"],["2026-01-30 23:45:00","2026-01-31 01:45:00","44W-T-YT-100000L","Hanasaari B3","B05","0.0"],["2026-01-30 23:45:00","2026-01-31 01:45:00","44W-T-YT-100001J","Hanasaari B4","B05","0.0"],["2026-01-30 23:45:00","2026-01-31 01:45:00","44W-T-YT-100010I","Salmisaari SaB","B05","0.0"],["2026-01-30 23:45:00","2026-01-31 01:45:00","44W-T-YT-100011G","Sein\u00e4joki B1","B08","112.53"],["2026-01-30 23:45:00","2026-01-31 01:45:00","44W-T-YT-100014A","Suomenoja 2 GT","B04","146.05"],["2026-01-30 23:45:00","2026-01-31 01:45:00","44W-T-YT-1000166","Toppila B2","B08","88.752"],["2026-01-30 23:45:00","2026-01-31 01:45:00","44W-T-YT-1000174","Vaskiluoto B2","B05","158.7"],["2026-01-30 23:45:00","2026-01-31 01:45:00","44W-T-YT-1000182","Vuosaari VuB4","B04","106.34"],["2026-01-30 23:45:00","2026-01-31 01:45:00","44W-T-YT-1000190","Vuosaari VuB5","B04","106.65"],["2026-01-30 23:45:00","2026-01-31 01:45:00","44W-T-YT-100020F","Vuosaari VuB6","B04","68.596"],["2026-01-30 23:45:00","2026-01-31 01:45:00","44W-T-YT-100021D","Alholmens B2","B08","171.47"],["2026-01-30 23:45:00","2026-01-31 01:45:00","44W-T-YT-100022B","Kaukaan Voima G10","B01","87.348"],["2026-01-30 23:45:00","2026-01-31 01:45:00","44W-T-YT-1000239","Keljonlahti B1","B08","141.37"],["2026-01-30 23:45:00","2026-01-31 01:45:00","44W-T-YT-1000247","Kymij\u00e4rvi B1","B05","5.4674"],["2026-01-30 23:45:00","2026-01-31 01:45:00","44W-T-YV-1000003","Loviisa 1 G11","B14","250.77"],["2026-01-30 23:45:00","2026-01-31 01:45:00","44W-T-YV-1000011","Loviisa 1 G12","B14","252.95"],["2026-01-30 23:45:00","2026-01-31 01:45:00","44W-T-YV-100003Y","Loviisa 2 G21","B14","251.12"],["2026-01-30 23:45:00","2026-01-31 01:45:00","44W-T-YV-100004W","Loviisa 2 G22","B14","256.13"],["2026-01-30 23:45:00","2026-01-31 01:45:00","44W-T-YV-100005U","Olkiluoto 1 B1","B14","893.7"],["2026-01-30 23:45:00","2026-01-31 01:45:00","44W-T-YV-100006S","Olkiluoto 2 B2","B14","740.81"],["2026-01-30 23:45:00","2026-01-31 01:45:00","44W-T-YV-100007Q","Olkiluoto 3 B3","B14","1586.3"],["2026-01-30 23:30:00","2026-01-31 01:30:00","44W-00000000009F","Naantali B4","B01","142.26"],["2026-01-30 23:30:00","2026-01-31 01:30:00","44W-00000000010U","\u00c4\u00e4nekoski G1","B01","193.18"],["2026-01-30 23:30:00","2026-01-31 01:30:00","44W-00000000016I","Raahen Voima","B20","85.732"],["2026-01-30 23:30:00","2026-01-31 01:30:00","44W-00000000045B","Mets\u00e4 Fibre Kemi G1","B01","148.0"],["2026-01-30 23:30:00","2026-01-31 01:30:00","44W-T-KT-100000D","Forssa GT1","B06","0.0"],["2026-01-30 23:30:00","2026-01-31 01:30:00","44W-T-KT-100001B","Forssa GT2","B06","0.0"],["2026-01-30 23:30:00","2026-01-31 01:30:00","44W-T-LV-100005C","Meri-Pori B1","B05","2.6704"],["2026-01-30 23:30:00","2026-01-31 01:30:00","44W-T-LV-1000078","Vaskiluoto B3","B06","0.0"],["2026-01-30 23:30:00","2026-01-31 01:30:00","44W-T-YT-100000L","Hanasaari B3","B05","0.0"],["2026-01-30 23:30:00","2026-01-31 01:30:00","44W-T-YT-100001J","Hanasaari B4","B05","0.0"],["2026-01-30 23:30:00","2026-01-31 01:30:00","44W-T-YT-100010I","Salmisaari SaB","B05","0.0"],["2026-01-30 23:30:00","2026-01-31 01:30:00","44W-T-YT-100011G","Sein\u00e4joki B1","B08","112.28"],["2026-01-30 23:30:00","2026-01-31 01:30:00","44W-T-YT-100014A","Suomenoja 2 GT","B04","150.24"],["2026-01-30 23:30:00","2026-01-31 01:30:00","44W-T-YT-1000166","Toppila B2","B08","88.705"],["2026-01-30 23:30:00","2026-01-31 01:30:00","44W-T-YT-1000174","Vaskiluoto B2","B05","157.59"],["2026-01-30 23:30:00","2026-01-31 01:30:00","44W-T-YT-1000182","Vuosaari VuB4","B04","114.16"],["2026-01-30 23:30:00","2026-01-31 01:30:00","44W-T-YT-1000190","Vuosaari VuB5","B04","114.49"],["2026-01-30 23:30:00","2026-01-31 01:30:00","44W-T-YT-100020F","Vuosaari VuB6","B04","73.295"],["2026-01-30 23:30:00","2026-01-31 01:30:00","44W-T-YT-100021D","Alholmens B2","B08","172.38"],["2026-01-30 23:30:00","2026-01-31 01:30:00","44W-T-YT-100022B","Kaukaan Voima G10","B01","76.241"],["2026-01-30 23:30:00","2026-01-31 01:30:00","44W-T-YT-1000239","Keljonlahti B1","B08","144.9"],["2026-01-30 23:30:00","2026-01-31 01:30:00","44W-T-YT-1000247","Kymij\u00e4rvi B1","B05","5.4134"],["2026-01-30 23:30:00","2026-01-31 01:30:00","44W-T-YV-1000003","Loviisa 1 G11","B14","250.79"],["2026-01-30 23:30:00","2026-01-31 01:30:00","44W-T-YV-1000011","Loviisa 1 G12","B14","252.87"],["2026-01-30 23:30:00","2026-01-31 01:30:00","44W-T-YV-100003Y","Loviisa 2 G21","B14","251.19"],["2026-01-30 23:30:00","2026-01-31 01:30:00","44W-T-YV-100004W","Loviisa 2 G22","B14","256.17"],["2026-01-30 23:30:00","2026-01-31 01:30:00","44W-T-YV-100005U","Olkiluoto 1 B1","B14","893.72"],["2026-01-30 23:30:00","2026-01-31 01:30:00","44W-T-YV-100006S","Olkiluoto 2 B2","B14","740.71"],["2026-01-30 23:30:00","2026-01-31 01:30:00","44W-T-YV-100007Q","Olkiluoto 3 B3","B14","1585.9"],["2026-01-30 23:15:00","2026-01-31 01:15:00","44W-00000000009F","Naantali B4","B01","142.95"],["2026-01-30 23:15:00","2026-01-31 01:15:00","44W-00000000010U","\u00c4\u00e4nekoski G1","B01","190.4"],["2026-01-30 23:15:00","2026-01-31 01:15:00","44W-00000000016I","Raahen Voima","B20","88.578"],["2026-01-30 23:15:00","2026-01-31 01:15:00","44W-00000000045B","Mets\u00e4 Fibre Kemi G1","B01","146.86"],["2026-01-30 23:15:00","2026-01-31 01:15:00","44W-T-KT-100000D","Forssa GT1","B06","0.0"],["2026-01-30 23:15:00","2026-01-31 01:15:00","44W-T-KT-100001B","Forssa GT2","B06","0.0"],["2026-01-30 23:15:00","2026-01-31 01:15:00","44W-T-LV-100005C","Meri-Pori B1","B05","2.6704"],["2026-01-30 23:15:00","2026-01-31 01:15:00","44W-T-LV-1000078","Vaskiluoto B3","B06","0.0"],["2026-01-30 23:15:00","2026-01-31 01:15:00","44W-T-YT-100000L","Hanasaari B3","B05","0.0"],["2026-01-30 23:15:00","2026-01-31 01:15:00","44W-T-YT-100001J","Hanasaari B4","B05","0.0"],["2026-01-30 23:15:00","2026-01-31 01:15:00","44W-T-YT-100010I","Salmisaari SaB","B05","0.0"],["2026-01-30 23:15:00","2026-01-31 01:15:00","44W-T-YT-100011G","Sein\u00e4joki B1","B08","112.51"],["2026-01-30 23:15:00","2026-01-31 01:15:00","44W-T-YT-100014A","Suomenoja 2 GT","B04","168.68"],["2026-01-30 23:15:00","2026-01-31 01:15:00","44W-T-YT-1000166","Toppila B2","B08","88.747"],["2026-01-30 23:15:00","2026-01-31 01:15:00","44W-T-YT-1000174","Vaskiluoto B2","B05","171.55"],["2026-01-30 23:15:00","2026-01-31 01:15:00","44W-T-YT-1000182","Vuosaari VuB4","B04","123.51"],["2026-01-30 23:15:00","2026-01-31 01:15:00","44W-T-YT-1000190","Vuosaari VuB5","B04","123.56"],["2026-01-30 23:15:00","2026-01-31 01:15:00","44W-T-YT-100020F","Vuosaari VuB6","B04","77.542"],["2026-01-30 23:15:00","2026-01-31 01:15:00","44W-T-YT-100021D","Alholmens B2","B08","195.88"],["2026-01-30 23:15:00","2026-01-31 01:15:00","44W-T-YT-100022B","Kaukaan Voima G10","B01","77.241"],["2026-01-30 23:15:00","2026-01-31 01:15:00","44W-T-YT-1000239","Keljonlahti B1","B08","154.46"],["2026-01-30 23:15:00","2026-01-31 01:15:00","44W-T-YT-1000247","Kymij\u00e4rvi B1","B05","5.383"],["2026-01-30 23:15:00","2026-01-31 01:15:00","44W-T-YV-1000003","Loviisa 1 G11","B14","250.71"],["2026-01-30 23:15:00","2026-01-31 01:15:00","44W-T-YV-1000011","Loviisa 1 G12","B14","252.93"],["2026-01-30 23:15:00","2026-01-31 01:15:00","44W-T-YV-100003Y","Loviisa 2 G21","B14","251.03"],["2026-01-30 23:15:00","2026-01-31 01:15:00","44W-T-YV-100004W","Loviisa 2 G22","B14","256.14"],["2026-01-30 23:15:00","2026-01-31 01:15:00","44W-T-YV-100005U","Olkiluoto 1 B1","B14","893.88"],["2026-01-30 23:15:00","2026-01-31 01:15:00","44W-T-YV-100006S","Olkiluoto 2 B2","B14","741.12"],["2026-01-30 23:15:00","2026-01-31 01:15:00","44W-T-YV-100007Q","Olkiluoto 3 B3","B14","1586.5"],["2026-01-30 23:00:00","2026-01-31 01:00:00","44W-00000000009F","Naantali B4","B01","142.12"],["2026-01-30 23:00:00","2026-01-31 01:00:00","44W-00000000010U","\u00c4\u00e4nekoski G1","B01","197.27"],["2026-01-30 23:00:00","2026-01-31 01:00:00","44W-00000000016I","Raahen Voima","B20","83.645"],["2026-01-30 23:00:00","2026-01-31 01:00:00","44W-00000000045B","Mets\u00e4 Fibre Kemi G1","B01","147.96"],["2026-01-30 23:00:00","2026-01-31 01:00:00","44W-T-KT-100000D","Forssa GT1","B06","0.0"],["2026-01-30 23:00:00","2026-01-31 01:00:00","44W-T-KT-100001B","Forssa GT2","B06","0.0"],["2026-01-30 23:00:00","2026-01-31 01:00:00","44W-T-LV-100005C","Meri-Pori B1","B05","2.6704"],["2026-01-30 23:00:00","2026-01-31 01:00:00","44W-T-LV-1000078","Vaskiluoto B3","B06","0.0"],["2026-01-30 23:00:00","2026-01-31 01:00:00","44W-T-YT-100000L","Hanasaari B3","B05","0.0"],["2026-01-30 23:00:00","2026-01-31 01:00:00","44W-T-YT-100001J","Hanasaari B4","B05","0.0"],["2026-01-30 23:00:00","2026-01-31 01:00:00","44W-T-YT-100010I","Salmisaari SaB","B05","0.0"],["2026-01-30 23:00:00","2026-01-31 01:00:00","44W-T-YT-100011G","Sein\u00e4joki B1","B08","114.81"],["2026-01-30 23:00:00","2026-01-31 01:00:00","44W-T-YT-100014A","Suomenoja 2 GT","B04","168.56"],["2026-01-30 23:00:00","2026-01-31 01:00:00","44W-T-YT-1000166","Toppila B2","B08","88.764"],["2026-01-30 23:00:00","2026-01-31 01:00:00","44W-T-YT-1000174","Vaskiluoto B2","B05","182.42"],["2026-01-30 23:00:00","2026-01-31 01:00:00","44W-T-YT-1000182","Vuosaari VuB4","B04","130.07"],["2026-01-30 23:00:00","2026-01-31 01:00:00","44W-T-YT-1000190","Vuosaari VuB5","B04","130.13"],["2026-01-30 23:00:00","2026-01-31 01:00:00","44W-T-YT-100020F","Vuosaari VuB6","B04","85.619"],["2026-01-30 23:00:00","2026-01-31 01:00:00","44W-T-YT-100021D","Alholmens B2","B08","197.44"],["2026-01-30 23:00:00","2026-01-31 01:00:00","44W-T-YT-100022B","Kaukaan Voima G10","B01","80.053"],["2026-01-30 23:00:00","2026-01-31 01:00:00","44W-T-YT-1000239","Keljonlahti B1","B08","154.18"],["2026-01-30 23:00:00","2026-01-31 01:00:00","44W-T-YT-1000247","Kymij\u00e4rvi B1","B05","5.3338"],["2026-01-30 23:00:00","2026-01-31 01:00:00","44W-T-YV-1000003","Loviisa 1 G11","B14","250.76"],["2026-01-30 23:00:00","2026-01-31 01:00:00","44W-T-YV-1000011","Loviisa 1 G12","B14","252.96"],["2026-01-30 23:00:00","2026-01-31 01:00:00","44W-T-YV-100003Y","Loviisa 2 G21","B14","251.07"],["2026-01-30 23:00:00","2026-01-31 01:00:00","44W-T-YV-100004W","Loviisa 2 G22","B14","256.11"],["2026-01-30 23:00:00","2026-01-31 01:00:00","44W-T-YV-100005U","Olkiluoto 1 B1","B14","893.7"],["2026-01-30 23:00:00","2026-01-31 01:00:00","44W-T-YV-100006S","Olkiluoto 2 B2","B14","740.34"],["2026-01-30 23:00:00","2026-01-31 01:00:00","44W-T-YV-100007Q","Olkiluoto 3 B3","B14","1585.7"],["2026-01-30 22:45:00","2026-01-31 00:45:00","44W-00000000009F","Naantali B4","B01","142.29"],["2026-01-30 22:45:00","2026-01-31 00:45:00","44W-00000000010U","\u00c4\u00e4nekoski G1","B01","192.66"],["2026-01-30 22:45:00","2026-01-31 00:45:00","44W-00000000016I","Raahen Voima","B20","86.944"],["2026-01-30 22:45:00","2026-01-31 00:45:00","44W-00000000045B","Mets\u00e4 Fibre Kemi G1","B01","149.3"],["2026-01-30 22:45:00","2026-01-31 00:45:00","44W-T-KT-100000D","Forssa GT1","B06","0.0"],["2026-01-30 22:45:00","2026-01-31 00:45:00","44W-T-KT-100001B","Forssa GT2","B06","0.0"],["2026-01-30 22:45:00","2026-01-31 00:45:00","44W-T-LV-100005C","Meri-Pori B1","B05","2.6704"],["2026-01-30 22:45:00","2026-01-31 00:45:00","44W-T-LV-1000078","Vaskiluoto B3","B06","0.0"],["2026-01-30 22:45:00","2026-01-31 00:45:00","44W-T-YT-100000L","Hanasaari B3","B05","0.0"],["2026-01-30 22:45:00","2026-01-31 00:45:00","44W-T-YT-100001J","Hanasaari B4","B05","0.0"],["2026-01-30 22:45:00","2026-01-31 00:45:00","44W-T-YT-100010I","Salmisaari SaB","B05","0.0"],["2026-01-30 22:45:00","2026-01-31 00:45:00","44W-T-YT-100011G","Sein\u00e4joki B1","B08","113.77"],["2026-01-30 22:45:00","2026-01-31 00:45:00","44W-T-YT-100014A","Suomenoja 2 GT","B04","168.92"],["2026-01-30 22:45:00","2026-01-31 00:45:00","44W-T-YT-1000166","Toppila B2","B08","88.763"],["2026-01-30 22:45:00","2026-01-31 00:45:00","44W-T-YT-1000174","Vaskiluoto B2","B05","183.7"],["2026-01-30 22:45:00","2026-01-31 00:45:00","44W-T-YT-1000182","Vuosaari VuB4","B04","146.17"],["2026-01-30 22:45:00","2026-01-31 00:45:00","44W-T-YT-1000190","Vuosaari VuB5","B04","146.48"],["2026-01-30 22:45:00","2026-01-31 00:45:00","44W-T-YT-100020F","Vuosaari VuB6","B04","100.63"],["2026-01-30 22:45:00","2026-01-31 00:45:00","44W-T-YT-100021D","Alholmens B2","B08","188.21"],["2026-01-30 22:45:00","2026-01-31 00:45:00","44W-T-YT-100022B","Kaukaan Voima G10","B01","84.565"],["2026-01-30 22:45:00","2026-01-31 00:45:00","44W-T-YT-1000239","Keljonlahti B1","B08","153.38"],["2026-01-30 22:45:00","2026-01-31 00:45:00","44W-T-YT-1000247","Kymij\u00e4rvi B1","B05","5.3379"],["2026-01-30 22:45:00","2026-01-31 00:45:00","44W-T-YV-1000003","Loviisa 1 G11","B14","250.69"],["2026-01-30 22:45:00","2026-01-31 00:45:00","44W-T-YV-1000011","Loviisa 1 G12","B14","252.94"],["2026-01-30 22:45:00","2026-01-31 00:45:00","44W-T-YV-100003Y","Loviisa 2 G21","B14","251.19"],["2026-01-30 22:45:00","2026-01-31 00:45:00","44W-T-YV-100004W","Loviisa 2 G22","B14","256.19"],["2026-01-30 22:45:00","2026-01-31 00:45:00","44W-T-YV-100005U","Olkiluoto 1 B1","B14","893.61"],["2026-01-30 22:45:00","2026-01-31 00:45:00","44W-T-YV-100006S","Olkiluoto 2 B2","B14","741.05"],["2026-01-30 22:45:00","2026-01-31 00:45:00","44W-T-YV-100007Q","Olkiluoto 3 B3","B14","1585.5"],["2026-01-30 22:30:00","2026-01-31 00:30:00","44W-00000000009F","Naantali B4","B01","142.6"],["2026-01-30 22:30:00","2026-01-31 00:30:00","44W-00000000010U","\u00c4\u00e4nekoski G1","B01","192.26"],["2026-01-30 22:30:00","2026-01-31 00:30:00","44W-00000000016I","Raahen Voima","B20","87.312"],["2026-01-30 22:30:00","2026-01-31 00:30:00","44W-00000000045B","Mets\u00e4 Fibre Kemi G1","B01","148.24"],["2026-01-30 22:30:00","2026-01-31 00:30:00","44W-T-KT-100000D","Forssa GT1","B06","0.0"]]},"price_weather_15m":{"label":"15-min Price & Weather (Latest 150 rows)","file":"silver_price_weather_sample.csv","desc":"Latest 150 joined rows from day_ahead_price (8,832 rows) and finnish_weather (8,832 rows).","columns":["start_time_utc","start_time_helsinki","price_eur_per_mwh","source_resolution","temp_c","wind_speed_ms"],"rows":[["2026-01-31 22:45:00","2026-02-01 00:45:00","81.49","PT15M","-16.1","3.8"],["2026-01-31 22:30:00","2026-02-01 00:30:00","94.45","PT15M","-16.1","3.8"],["2026-01-31 22:15:00","2026-02-01 00:15:00","86.61","PT15M","-16.1","3.8"],["2026-01-31 22:00:00","2026-02-01 00:00:00","93.21","PT15M","-16.1","3.8"],["2026-01-31 21:45:00","2026-01-31 23:45:00","90.17","PT15M","-15.6","3.5"],["2026-01-31 21:30:00","2026-01-31 23:30:00","99.42","PT15M","-15.6","3.5"],["2026-01-31 21:15:00","2026-01-31 23:15:00","112.14","PT15M","-15.6","3.5"],["2026-01-31 21:00:00","2026-01-31 23:00:00","117.4","PT15M","-15.6","3.5"],["2026-01-31 20:45:00","2026-01-31 22:45:00","105.72","PT15M","-15.2","3.6"],["2026-01-31 20:30:00","2026-01-31 22:30:00","112.83","PT15M","-15.2","3.6"],["2026-01-31 20:15:00","2026-01-31 22:15:00","126.53","PT15M","-15.2","3.6"],["2026-01-31 20:00:00","2026-01-31 22:00:00","122.49","PT15M","-15.2","3.6"],["2026-01-31 19:45:00","2026-01-31 21:45:00","114.25","PT15M","-14.8","3.8"],["2026-01-31 19:30:00","2026-01-31 21:30:00","124.96","PT15M","-14.8","3.8"],["2026-01-31 19:15:00","2026-01-31 21:15:00","128.95","PT15M","-14.8","3.8"],["2026-01-31 19:00:00","2026-01-31 21:00:00","135.95","PT15M","-14.8","3.8"],["2026-01-31 18:45:00","2026-01-31 20:45:00","127.93","PT15M","-14.5","3.9"],["2026-01-31 18:30:00","2026-01-31 20:30:00","132.63","PT15M","-14.5","3.9"],["2026-01-31 18:15:00","2026-01-31 20:15:00","138.3","PT15M","-14.5","3.9"],["2026-01-31 18:00:00","2026-01-31 20:00:00","149.99","PT15M","-14.5","3.9"],["2026-01-31 17:45:00","2026-01-31 19:45:00","133.35","PT15M","-14.5","4.0"],["2026-01-31 17:30:00","2026-01-31 19:30:00","139.07","PT15M","-14.5","4.0"],["2026-01-31 17:15:00","2026-01-31 19:15:00","146.0","PT15M","-14.5","4.0"],["2026-01-31 17:00:00","2026-01-31 19:00:00","150.0","PT15M","-14.5","4.0"],["2026-01-31 16:45:00","2026-01-31 18:45:00","150.0","PT15M","-13.9","4.1"],["2026-01-31 16:30:00","2026-01-31 18:30:00","164.63","PT15M","-13.9","4.1"],["2026-01-31 16:15:00","2026-01-31 18:15:00","168.4","PT15M","-13.9","4.1"],["2026-01-31 16:00:00","2026-01-31 18:00:00","169.35","PT15M","-13.9","4.1"],["2026-01-31 15:45:00","2026-01-31 17:45:00","166.35","PT15M","-13.1","3.8"],["2026-01-31 15:30:00","2026-01-31 17:30:00","168.5","PT15M","-13.1","3.8"],["2026-01-31 15:15:00","2026-01-31 17:15:00","185.85","PT15M","-13.1","3.8"],["2026-01-31 15:00:00","2026-01-31 17:00:00","221.29","PT15M","-13.1","3.8"],["2026-01-31 14:45:00","2026-01-31 16:45:00","159.64","PT15M","-13.1","3.6"],["2026-01-31 14:30:00","2026-01-31 16:30:00","173.88","PT15M","-13.1","3.6"],["2026-01-31 14:15:00","2026-01-31 16:15:00","200.0","PT15M","-13.1","3.6"],["2026-01-31 14:00:00","2026-01-31 16:00:00","209.13","PT15M","-13.1","3.6"],["2026-01-31 13:45:00","2026-01-31 15:45:00","170.42","PT15M","-12.9","3.4"],["2026-01-31 13:30:00","2026-01-31 15:30:00","177.95","PT15M","-12.9","3.4"],["2026-01-31 13:15:00","2026-01-31 15:15:00","183.19","PT15M","-12.9","3.4"],["2026-01-31 13:00:00","2026-01-31 15:00:00","191.38","PT15M","-12.9","3.4"],["2026-01-31 12:45:00","2026-01-31 14:45:00","178.97","PT15M","-12.9","3.2"],["2026-01-31 12:30:00","2026-01-31 14:30:00","182.55","PT15M","-12.9","3.2"],["2026-01-31 12:15:00","2026-01-31 14:15:00","183.21","PT15M","-12.9","3.2"],["2026-01-31 12:00:00","2026-01-31 14:00:00","193.82","PT15M","-12.9","3.2"],["2026-01-31 11:45:00","2026-01-31 13:45:00","187.38","PT15M","-13.5","3.3"],["2026-01-31 11:30:00","2026-01-31 13:30:00","180.3","PT15M","-13.5","3.3"],["2026-01-31 11:15:00","2026-01-31 13:15:00","177.83","PT15M","-13.5","3.3"],["2026-01-31 11:00:00","2026-01-31 13:00:00","169.57","PT15M","-13.5","3.3"],["2026-01-31 10:45:00","2026-01-31 12:45:00","172.18","PT15M","-14.3","3.4"],["2026-01-31 10:30:00","2026-01-31 12:30:00","180.19","PT15M","-14.3","3.4"],["2026-01-31 10:15:00","2026-01-31 12:15:00","172.43","PT15M","-14.3","3.4"],["2026-01-31 10:00:00","2026-01-31 12:00:00","150.0","PT15M","-14.3","3.4"],["2026-01-31 09:45:00","2026-01-31 11:45:00","183.29","PT15M","-15.7","3.4"],["2026-01-31 09:30:00","2026-01-31 11:30:00","173.39","PT15M","-15.7","3.4"],["2026-01-31 09:15:00","2026-01-31 11:15:00","166.09","PT15M","-15.7","3.4"],["2026-01-31 09:00:00","2026-01-31 11:00:00","163.27","PT15M","-15.7","3.4"],["2026-01-31 08:45:00","2026-01-31 10:45:00","192.29","PT15M","-16.7","3.3"],["2026-01-31 08:30:00","2026-01-31 10:30:00","150.61","PT15M","-16.7","3.3"],["2026-01-31 08:15:00","2026-01-31 10:15:00","150.0","PT15M","-16.7","3.3"],["2026-01-31 08:00:00","2026-01-31 10:00:00","155.1","PT15M","-16.7","3.3"],["2026-01-31 07:45:00","2026-01-31 09:45:00","191.42","PT15M","-17.6","3.4"],["2026-01-31 07:30:00","2026-01-31 09:30:00","176.61","PT15M","-17.6","3.4"],["2026-01-31 07:15:00","2026-01-31 09:15:00","155.33","PT15M","-17.6","3.4"],["2026-01-31 07:00:00","2026-01-31 09:00:00","165.0","PT15M","-17.6","3.4"],["2026-01-31 06:45:00","2026-01-31 08:45:00","152.36","PT15M","-17.5","3.3"],["2026-01-31 06:30:00","2026-01-31 08:30:00","151.72","PT15M","-17.5","3.3"],["2026-01-31 06:15:00","2026-01-31 08:15:00","150.0","PT15M","-17.5","3.3"],["2026-01-31 06:00:00","2026-01-31 08:00:00","149.99","PT15M","-17.5","3.3"],["2026-01-31 05:45:00","2026-01-31 07:45:00","198.68","PT15M","-17.2","3.1"],["2026-01-31 05:30:00","2026-01-31 07:30:00","170.12","PT15M","-17.2","3.1"],["2026-01-31 05:15:00","2026-01-31 07:15:00","150.01","PT15M","-17.2","3.1"],["2026-01-31 05:00:00","2026-01-31 07:00:00","149.99","PT15M","-17.2","3.1"],["2026-01-31 04:45:00","2026-01-31 06:45:00","183.06","PT15M","-16.5","3.0"],["2026-01-31 04:30:00","2026-01-31 06:30:00","169.32","PT15M","-16.5","3.0"],["2026-01-31 04:15:00","2026-01-31 06:15:00","150.0","PT15M","-16.5","3.0"],["2026-01-31 04:00:00","2026-01-31 06:00:00","149.99","PT15M","-16.5","3.0"],["2026-01-31 03:45:00","2026-01-31 05:45:00","152.02","PT15M","-16.2","2.9"],["2026-01-31 03:30:00","2026-01-31 05:30:00","153.26","PT15M","-16.2","2.9"],["2026-01-31 03:15:00","2026-01-31 05:15:00","151.72","PT15M","-16.2","2.9"],["2026-01-31 03:00:00","2026-01-31 05:00:00","151.01","PT15M","-16.2","2.9"],["2026-01-31 02:45:00","2026-01-31 04:45:00","150.0","PT15M","-15.9","3.1"],["2026-01-31 02:30:00","2026-01-31 04:30:00","150.0","PT15M","-15.9","3.1"],["2026-01-31 02:15:00","2026-01-31 04:15:00","150.0","PT15M","-15.9","3.1"],["2026-01-31 02:00:00","2026-01-31 04:00:00","150.0","PT15M","-15.9","3.1"],["2026-01-31 01:45:00","2026-01-31 03:45:00","149.99","PT15M","-15.8","3.0"],["2026-01-31 01:30:00","2026-01-31 03:30:00","149.99","PT15M","-15.8","3.0"],["2026-01-31 01:15:00","2026-01-31 03:15:00","150.0","PT15M","-15.8","3.0"],["2026-01-31 01:00:00","2026-01-31 03:00:00","154.03","PT15M","-15.8","3.0"],["2026-01-31 00:45:00","2026-01-31 02:45:00","149.99","PT15M","-15.3","3.1"],["2026-01-31 00:30:00","2026-01-31 02:30:00","150.0","PT15M","-15.3","3.1"],["2026-01-31 00:15:00","2026-01-31 02:15:00","152.0","PT15M","-15.3","3.1"],["2026-01-31 00:00:00","2026-01-31 02:00:00","189.61","PT15M","-15.3","3.1"],["2026-01-30 23:45:00","2026-01-31 01:45:00","149.99","PT15M","-15.1","2.7"],["2026-01-30 23:30:00","2026-01-31 01:30:00","151.0","PT15M","-15.1","2.7"],["2026-01-30 23:15:00","2026-01-31 01:15:00","199.99","PT15M","-15.1","2.7"],["2026-01-30 23:00:00","2026-01-31 01:00:00","221.36","PT15M","-15.1","2.7"],["2026-01-30 22:45:00","2026-01-31 00:45:00","103.55","PT15M","-14.7","3.0"],["2026-01-30 22:30:00","2026-01-31 00:30:00","144.73","PT15M","-14.7","3.0"],["2026-01-30 22:15:00","2026-01-31 00:15:00","150.4","PT15M","-14.7","3.0"],["2026-01-30 22:00:00","2026-01-31 00:00:00","166.94","PT15M","-14.7","3.0"],["2026-01-30 21:45:00","2026-01-30 23:45:00","150.0","PT15M","-13.9","2.7"],["2026-01-30 21:30:00","2026-01-30 23:30:00","172.29","PT15M","-13.9","2.7"],["2026-01-30 21:15:00","2026-01-30 23:15:00","185.17","PT15M","-13.9","2.7"],["2026-01-30 21:00:00","2026-01-30 23:00:00","200.0","PT15M","-13.9","2.7"],["2026-01-30 20:45:00","2026-01-30 22:45:00","182.84","PT15M","-13.6","2.6"],["2026-01-30 20:30:00","2026-01-30 22:30:00","192.08","PT15M","-13.6","2.6"],["2026-01-30 20:15:00","2026-01-30 22:15:00","199.99","PT15M","-13.6","2.6"],["2026-01-30 20:00:00","2026-01-30 22:00:00","185.17","PT15M","-13.6","2.6"],["2026-01-30 19:45:00","2026-01-30 21:45:00","158.23","PT15M","-12.9","2.7"],["2026-01-30 19:30:00","2026-01-30 21:30:00","180.45","PT15M","-12.9","2.7"],["2026-01-30 19:15:00","2026-01-30 21:15:00","198.23","PT15M","-12.9","2.7"],["2026-01-30 19:00:00","2026-01-30 21:00:00","223.99","PT15M","-12.9","2.7"],["2026-01-30 18:45:00","2026-01-30 20:45:00","200.0","PT15M","-12.3","3.0"],["2026-01-30 18:30:00","2026-01-30 20:30:00","231.91","PT15M","-12.3","3.0"],["2026-01-30 18:15:00","2026-01-30 20:15:00","262.57","PT15M","-12.3","3.0"],["2026-01-30 18:00:00","2026-01-30 20:00:00","297.13","PT15M","-12.3","3.0"],["2026-01-30 17:45:00","2026-01-30 19:45:00","289.72","PT15M","-11.7","3.1"],["2026-01-30 17:30:00","2026-01-30 19:30:00","299.9","PT15M","-11.7","3.1"],["2026-01-30 17:15:00","2026-01-30 19:15:00","337.91","PT15M","-11.7","3.1"],["2026-01-30 17:00:00","2026-01-30 19:00:00","343.11","PT15M","-11.7","3.1"],["2026-01-30 16:45:00","2026-01-30 18:45:00","284.38","PT15M","-11.4","2.7"],["2026-01-30 16:30:00","2026-01-30 18:30:00","293.4","PT15M","-11.4","2.7"],["2026-01-30 16:15:00","2026-01-30 18:15:00","297.35","PT15M","-11.4","2.7"],["2026-01-30 16:00:00","2026-01-30 18:00:00","297.65","PT15M","-11.4","2.7"],["2026-01-30 15:45:00","2026-01-30 17:45:00","307.47","PT15M","-10.9","2.5"],["2026-01-30 15:30:00","2026-01-30 17:30:00","326.23","PT15M","-10.9","2.5"],["2026-01-30 15:15:00","2026-01-30 17:15:00","338.03","PT15M","-10.9","2.5"],["2026-01-30 15:00:00","2026-01-30 17:00:00","339.27","PT15M","-10.9","2.5"],["2026-01-30 14:45:00","2026-01-30 16:45:00","295.27","PT15M","-10.4","2.6"],["2026-01-30 14:30:00","2026-01-30 16:30:00","289.72","PT15M","-10.4","2.6"],["2026-01-30 14:15:00","2026-01-30 16:15:00","289.72","PT15M","-10.4","2.6"],["2026-01-30 14:00:00","2026-01-30 16:00:00","281.23","PT15M","-10.4","2.6"],["2026-01-30 13:45:00","2026-01-30 15:45:00","267.53","PT15M","-10.3","2.6"],["2026-01-30 13:30:00","2026-01-30 15:30:00","277.13","PT15M","-10.3","2.6"],["2026-01-30 13:15:00","2026-01-30 15:15:00","277.13","PT15M","-10.3","2.6"],["2026-01-30 13:00:00","2026-01-30 15:00:00","277.13","PT15M","-10.3","2.6"],["2026-01-30 12:45:00","2026-01-30 14:45:00","270.87","PT15M","-10.6","2.8"],["2026-01-30 12:30:00","2026-01-30 14:30:00","277.13","PT15M","-10.6","2.8"],["2026-01-30 12:15:00","2026-01-30 14:15:00","277.12","PT15M","-10.6","2.8"],["2026-01-30 12:00:00","2026-01-30 14:00:00","272.72","PT15M","-10.6","2.8"],["2026-01-30 11:45:00","2026-01-30 13:45:00","297.32","PT15M","-11.5","2.4"],["2026-01-30 11:30:00","2026-01-30 13:30:00","299.94","PT15M","-11.5","2.4"],["2026-01-30 11:15:00","2026-01-30 13:15:00","304.21","PT15M","-11.5","2.4"],["2026-01-30 11:00:00","2026-01-30 13:00:00","302.31","PT15M","-11.5","2.4"],["2026-01-30 10:45:00","2026-01-30 12:45:00","321.78","PT15M","-12.4","2.6"],["2026-01-30 10:30:00","2026-01-30 12:30:00","309.08","PT15M","-12.4","2.6"],["2026-01-30 10:15:00","2026-01-30 12:15:00","315.55","PT15M","-12.4","2.6"],["2026-01-30 10:00:00","2026-01-30 12:00:00","320.01","PT15M","-12.4","2.6"],["2026-01-30 09:45:00","2026-01-30 11:45:00","324.71","PT15M","-14.1","3.3"],["2026-01-30 09:30:00","2026-01-30 11:30:00","329.63","PT15M","-14.1","3.3"]]}}};
+
+const FUEL_COLORS = {
+  "Nuclear": "#3b5bdb",
+  "Wind": "#339af0",
+  "Hydro": "#0ca678",
+  "Biomass": "#51cf66",
+  "Fossil Gas": "#f59f00",
+  "Others": "#adb5bd"
+};
+
+const CAT_COLORS = {
+  "Nuclear": "#3b5bdb",
+  "Clean": "#0ca678",
+  "Fossil": "#f59f00",
+  "Other": "#868e96"
+};
+
+const PLOT_BASE = {
+  paper_bgcolor: "#ffffff",
+  plot_bgcolor: "#ffffff",
+  font: { color: "#475569", family: "-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif", size: 11 },
+  margin: { l: 48, r: 46, t: 12, b: 36 },
+  hovermode: "x unified"
+};
+
+const PLOT_CONFIG = { responsive: true, displayModeBar: false };
+
+function downloadCsv(filename, headers, rows) {
+  const esc = v => {
+    const s = String(v ?? "");
+    return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+  };
+  const lines = [headers.map(esc).join(",")];
+  rows.forEach(r => lines.push(r.map(esc).join(",")));
+  const blob = new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8;" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
+function switchPage(pageName) {
+  document.querySelectorAll(".side-btn").forEach(b => b.classList.toggle("active", b.dataset.page === pageName));
+  document.querySelectorAll(".page").forEach(p => p.classList.toggle("active", p.id === "page-" + pageName));
+  if (pageName === "overview") {
+    setTimeout(() => {
+      Plotly.Plots.resize("chart-mix");
+      Plotly.Plots.resize("chart-donut");
+      Plotly.Plots.resize("chart-map");
+      Plotly.Plots.resize("chart-price-wind");
+    }, 50);
+  }
+}
+
+document.querySelectorAll(".side-btn").forEach(btn => {
+  btn.addEventListener("click", () => switchPage(btn.dataset.page));
+});
+
+let currentPeriod = "ALL";
+
+function renderOverview(period) {
+  const rows = period === "ALL" ? DATA.daily : DATA.daily.filter(d => d.month === period);
+  const units = DATA.units[period] || DATA.units["ALL"];
+  const reg = DATA.regimes[period] || DATA.regimes["ALL"];
+
+  const totalMwh = rows.reduce((s, r) => s + r.total_mwh, 0);
+  const totalCo2 = rows.reduce((s, r) => s + r.co2_tonnes, 0);
+  const nucMwh = rows.reduce((s, r) => s + r.nuclear_mwh, 0);
+  const cleanMwh = rows.reduce((s, r) => s + r.clean_mwh, 0);
+  const avgPrice = rows.reduce((s, r) => s + r.avg_price, 0) / rows.length;
+  const avgWind = rows.reduce((s, r) => s + r.avg_wind, 0) / rows.length;
+  const zeroPct = ((nucMwh + cleanMwh) / totalMwh) * 100;
+  const ci = (totalCo2 * 1000) / totalMwh;
+
+  document.getElementById("kpi-gen").textContent = (totalMwh / 1e6).toFixed(2) + " TWh";
+  document.getElementById("kpi-gen-sub").textContent = rows.length + " days";
+
+  document.getElementById("kpi-zero").textContent = zeroPct.toFixed(1) + "%";
+  document.getElementById("kpi-zero-sub").textContent =
+    "Nuc " + ((nucMwh / totalMwh) * 100).toFixed(0) + "% · Clean " + ((cleanMwh / totalMwh) * 100).toFixed(0) + "%";
+
+  document.getElementById("kpi-ci").textContent = ci.toFixed(1) + " g/kWh";
+  document.getElementById("kpi-ci-sub").textContent = (totalCo2 / 1e6).toFixed(2) + " Mt CO₂";
+
+  document.getElementById("kpi-price").textContent = avgPrice.toFixed(1) + " €/MWh";
+  document.getElementById("kpi-price-sub").textContent = "Wind " + avgWind.toFixed(1) + " m/s";
+
+  // 1. Fuel Mix Area Chart
+  const dates = rows.map(r => r.date);
+  const fuels = ["Nuclear", "Wind", "Hydro", "Biomass", "Fossil Gas", "Others"];
+  Plotly.newPlot("chart-mix", fuels.map(fl => ({
+    type: "scatter",
+    mode: "lines",
+    name: fl,
+    x: dates,
+    y: rows.map(r => r[fl]),
+    stackgroup: "one",
+    line: { width: 1.4, color: FUEL_COLORS[fl] },
+    fillcolor: FUEL_COLORS[fl] + "33",
+    hovertemplate: fl + ": %{y:,.0f} MWh<extra></extra>"
+  })), {
+    ...PLOT_BASE,
+    legend: { orientation: "h", y: 1.15, x: 0 },
+    xaxis: { gridcolor: "#f1f5f9", tickfont: { size: 10 } },
+    yaxis: { gridcolor: "#eef2f7", title: "MWh / day", tickformat: ".2s" }
+  }, PLOT_CONFIG);
+
+  // 2. Fuel Share Donut Chart (Severny-style)
+  const fuelTotals = fuels.map(fl => rows.reduce((s, r) => s + r[fl], 0));
+  Plotly.newPlot("chart-donut", [{
+    type: "pie",
+    labels: fuels,
+    values: fuelTotals,
+    hole: 0.62,
+    marker: { colors: fuels.map(fl => FUEL_COLORS[fl]) },
+    textinfo: "percent",
+    textposition: "outside",
+    hovertemplate: "<b>%{label}</b><br>%{value:,.0f} MWh (%{percent})<extra></extra>"
+  }], {
+    paper_bgcolor: "#ffffff",
+    font: { color: "#334155", size: 11 },
+    margin: { l: 10, r: 10, t: 10, b: 10 },
+    showlegend: true,
+    legend: { orientation: "h", y: -0.1, x: 0.05 },
+    annotations: [{
+      text: "<b>" + (totalMwh / 1e6).toFixed(1) + " TWh</b><br><span style='font-size:10px;color:#64748b'>Total</span>",
+      showarrow: false,
+      font: { size: 14, color: "#1e293b" }
+    }]
+  }, PLOT_CONFIG);
+
+  // 3. Light Finland Power Plant Map
+  const cats = ["Nuclear", "Clean", "Fossil", "Other"];
+  const maxUnitMwh = Math.max(...units.map(u => u.total_mwh), 1);
+  Plotly.newPlot("chart-map", cats.map(cat => {
+    const sub = units.filter(u => u.source_category === cat);
+    return {
+      type: "scattergeo",
+      name: cat,
+      lat: sub.map(u => u.lat),
+      lon: sub.map(u => u.lon),
+      text: sub.map(u =>
+        "<b>" + u.unit_name + "</b> (" + u.city + ")<br>" +
+        "Fuel: " + u.psr_type + " (" + u.capacity_mw + " MW)<br>" +
+        "Output: " + Math.round(u.total_mwh).toLocaleString("en-US") + " MWh<br>" +
+        "Capacity factor: " + u.avg_cf.toFixed(1) + "%"
+      ),
+      hoverinfo: "text",
+      marker: {
+        size: sub.map(u => Math.max(8, Math.sqrt(u.total_mwh / maxUnitMwh) * 30)),
+        color: CAT_COLORS[cat],
+        opacity: 0.85,
+        line: { color: "#ffffff", width: 1.5 }
+      }
+    };
+  }), {
+    paper_bgcolor: "#ffffff",
+    font: { color: "#475569", size: 11 },
+    margin: { l: 0, r: 0, t: 0, b: 0 },
+    geo: {
+      scope: "europe",
+      resolution: 50,
+      projection: { type: "mercator" },
+      lonaxis: { range: [18.5, 32.5] },
+      lataxis: { range: [59.3, 70.3] },
+      bgcolor: "#eef4fb",
+      showland: true,
+      landcolor: "#ffffff",
+      showocean: true,
+      oceancolor: "#eef4fb",
+      showlakes: true,
+      lakecolor: "#e2edf8",
+      showcountries: true,
+      countrycolor: "#cbd5e1",
+      countrywidth: 1,
+      showcoastlines: true,
+      coastlinecolor: "#94a3b8",
+      coastlinewidth: 1
+    },
+    legend: {
+      orientation: "h",
+      y: 0.02,
+      x: 0.02,
+      bgcolor: "rgba(255,255,255,0.92)",
+      bordercolor: "#e2e8f0",
+      borderwidth: 1
+    }
+  }, PLOT_CONFIG);
+
+  // 4. Spot Price, Vaasa Wind & Carbon Intensity
+  Plotly.newPlot("chart-price-wind", [
+    {
+      type: "bar",
+      name: "Spot Price (€/MWh)",
+      x: dates,
+      y: rows.map(r => r.avg_price),
+      marker: { color: "#3b5bdb", opacity: 0.8 },
+      yaxis: "y",
+      hovertemplate: "Price: %{y:.1f} €/MWh<extra></extra>"
+    },
+    {
+      type: "scatter",
+      mode: "lines",
+      name: "Vaasa Wind (m/s)",
+      x: dates,
+      y: rows.map(r => r.avg_wind),
+      line: { color: "#0ca678", width: 2.2 },
+      yaxis: "y2",
+      hovertemplate: "Wind: %{y:.1f} m/s<extra></extra>"
+    },
+    {
+      type: "scatter",
+      mode: "lines",
+      name: "Carbon Intensity (gCO2/kWh)",
+      x: dates,
+      y: rows.map(r => r.carbon_intensity),
+      line: { color: "#f59f00", width: 2, dash: "dot" },
+      yaxis: "y",
+      hovertemplate: "Carbon: %{y:.1f} gCO2/kWh<extra></extra>"
+    }
+  ], {
+    ...PLOT_BASE,
+    legend: { orientation: "h", y: 1.12, x: 0 },
+    xaxis: { gridcolor: "#f1f5f9", tickfont: { size: 10 } },
+    yaxis: { gridcolor: "#eef2f7", title: "€/MWh & gCO2/kWh" },
+    yaxis2: { overlaying: "y", side: "right", title: "Wind (m/s)", showgrid: false, range: [0, 15] }
+  }, PLOT_CONFIG);
+
+  // 5. Wind Comparison Table
+  document.getElementById("regime-sub").textContent =
+    "Low <= " + reg.q20.toFixed(1) + " m/s | High >= " + reg.q80.toFixed(1) + " m/s";
+
+  const fossilMult = reg.high.fossil_share > 0 ? (reg.low.fossil_share / reg.high.fossil_share).toFixed(1) + "x" : "";
+  const ciMult = reg.high.carbon_intensity > 0 ? (reg.low.carbon_intensity / reg.high.carbon_intensity).toFixed(1) + "x" : "";
+  const priceMult = reg.high.avg_price > 0 ? (reg.low.avg_price / reg.high.avg_price).toFixed(1) + "x" : "";
+
+  const regRows = [
+    ["Average Vaasa wind", reg.high.avg_wind.toFixed(1) + " m/s", reg.low.avg_wind.toFixed(1) + " m/s"],
+    ["Wind share", reg.high.wind_share.toFixed(1) + "%", reg.low.wind_share.toFixed(1) + "%"],
+    ["Zero-carbon share", reg.high.zero_carbon_share.toFixed(1) + "%", reg.low.zero_carbon_share.toFixed(1) + "%"],
+    ["Fossil share", reg.high.fossil_share.toFixed(1) + "%", reg.low.fossil_share.toFixed(1) + "% <span class='badge-mult'>" + fossilMult + "</span>"],
+    ["Carbon intensity", reg.high.carbon_intensity.toFixed(1) + " g/kWh", reg.low.carbon_intensity.toFixed(1) + " g/kWh <span class='badge-mult'>" + ciMult + "</span>"],
+    ["Average spot price", reg.high.avg_price.toFixed(1) + " €/MWh", reg.low.avg_price.toFixed(1) + " €/MWh <span class='badge-mult'>" + priceMult + "</span>"]
+  ];
+  document.getElementById("regime-body").innerHTML = regRows.map(r =>
+    "<tr><td>" + r[0] + "</td><td class='num'>" + r[1] + "</td><td class='num'>" + r[2] + "</td></tr>"
+  ).join("");
+
+  // 6. Top 10 Units Table
+  const top10 = units.slice(0, 10);
+  const topMax = top10.length ? top10[0].total_mwh : 1;
+  document.getElementById("units-body").innerHTML = top10.map((u, idx) => {
+    const pct = Math.min(100, (u.total_mwh / topMax) * 100);
+    const cfPct = Math.min(100, u.avg_cf);
+    return (
+      "<tr>" +
+        "<td style='color: var(--muted);'>" + (idx + 1) + "</td>" +
+        "<td style='font-weight: 600;'>" + u.unit_name + "</td>" +
+        "<td>" + u.city + "</td>" +
+        "<td><span class='dot dot-" + u.source_category + "'></span>" + u.psr_type + "</td>" +
+        "<td class='num'><div class='bar-wrap'><span>" + Math.round(u.total_mwh).toLocaleString("en-US") + "</span><div class='bar-bg'><div class='bar-fill' style='width:" + pct + "%;'></div></div></div></td>" +
+        "<td class='num'><div class='bar-wrap'><span>" + u.avg_cf.toFixed(1) + "%</span><div class='bar-bg'><div class='bar-fill' style='width:" + cfPct + "%; background: var(--teal);'></div></div></div></td>" +
+        "<td class='num'>" + Math.round(u.co2_tonnes).toLocaleString("en-US") + "</td>" +
+      "</tr>"
+    );
+  }).join("");
+}
+
+document.querySelectorAll(".pill-btn[data-period]").forEach(btn => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll(".pill-btn[data-period]").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+    currentPeriod = btn.dataset.period;
+    renderOverview(currentPeriod);
+  });
+});
+
+document.getElementById("btn-csv-overview").addEventListener("click", () => {
+  const rows = currentPeriod === "ALL" ? DATA.daily : DATA.daily.filter(d => d.month === currentPeriod);
+  const headers = [
+    "date", "total_mwh", "nuclear_mwh", "wind_mwh", "hydro_mwh", "biomass_mwh",
+    "fossil_gas_mwh", "others_mwh", "est_co2_tonnes", "carbon_intensity_g_per_kwh",
+    "avg_spot_price_eur_mwh", "avg_vaasa_wind_ms", "avg_helsinki_temp_c"
+  ];
+  const dataRows = rows.map(r => [
+    r.date, r.total_mwh, r["Nuclear"], r["Wind"], r["Hydro"], r["Biomass"],
+    r["Fossil Gas"], r["Others"], r.co2_tonnes, r.carbon_intensity,
+    r.avg_price, r.avg_wind, r.avg_temp
+  ]);
+  downloadCsv("finland_power_summary_" + currentPeriod.toLowerCase() + ".csv", headers, dataRows);
+});
+
+function initTableBrowser(prefix, tableMap, defaultKey) {
+  let activeKey = defaultKey;
+  const subtabsEl = document.getElementById(prefix + "-subtabs");
+  const searchEl = document.getElementById(prefix + "-search");
+  const titleEl = document.getElementById(prefix + "-title");
+  const countEl = document.getElementById(prefix + "-count");
+  const descEl = document.getElementById(prefix + "-desc");
+  const theadEl = document.getElementById(prefix + "-thead");
+  const tbodyEl = document.getElementById(prefix + "-tbody");
+  const csvBtn = document.getElementById("btn-csv-" + prefix);
+
+  function selectKey(k) {
+    activeKey = k;
+    subtabsEl.querySelectorAll(".pill-btn").forEach(x => x.classList.toggle("active", x.dataset.key === k));
+    searchEl.value = "";
+    renderTable();
+  }
+
+  Object.keys(tableMap).forEach(k => {
+    const b = document.createElement("button");
+    b.className = "pill-btn" + (k === activeKey ? " active" : "");
+    b.textContent = tableMap[k].label;
+    b.dataset.key = k;
+    b.addEventListener("click", () => selectKey(k));
+    subtabsEl.appendChild(b);
+  });
+
+  function getFilteredRows() {
+    const tbl = tableMap[activeKey];
+    const q = searchEl.value.trim().toLowerCase();
+    if (!q) return tbl.rows;
+    return tbl.rows.filter(r => r.some(c => c.toLowerCase().includes(q)));
+  }
+
+  function renderTable() {
+    const tbl = tableMap[activeKey];
+    const filtered = getFilteredRows();
+    titleEl.textContent = tbl.label + " (" + tbl.file + ")";
+    countEl.textContent = filtered.length + " of " + tbl.rows.length + " rows";
+    descEl.textContent = tbl.desc;
+    theadEl.innerHTML = "<tr>" + tbl.columns.map(c => "<th>" + c + "</th>").join("") + "</tr>";
+    tbodyEl.innerHTML = filtered.map(r =>
+      "<tr>" + r.map(c => "<td>" + c.replace(/</g, "&lt;") + "</td>").join("") + "</tr>"
+    ).join("");
+  }
+
+  searchEl.addEventListener("input", renderTable);
+  csvBtn.addEventListener("click", () => {
+    const tbl = tableMap[activeKey];
+    downloadCsv(tbl.file.split("/").pop(), tbl.columns, getFilteredRows());
+  });
+
+  renderTable();
+  return selectKey;
+}
+
+renderOverview("ALL");
+const selectMeta = initTableBrowser("meta", DATA.metadata, "units");
+const selectRaw = initTableBrowser("raw", DATA.raw, "daily");
+
+document.querySelectorAll("[data-jump-meta]").forEach(btn => {
+  btn.addEventListener("click", () => {
+    switchPage("metadata");
+    selectMeta(btn.dataset.jumpMeta);
+  });
+});
+document.querySelectorAll("[data-jump-raw]").forEach(btn => {
+  btn.addEventListener("click", () => {
+    switchPage("raw");
+    selectRaw(btn.dataset.jumpRaw);
+  });
+});
+</script>
+</body>
+</html>
