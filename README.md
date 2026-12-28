@@ -1,4 +1,5 @@
 # Nordic Power Lakehouse — Finland Power Generation Analytics
+https://dovebitekr.github.io/nordic-power-lakehouse/
 
 [![CI](https://github.com/dovebitekr/nordic-power-lakehouse/actions/workflows/ci.yml/badge.svg)](https://github.com/dovebitekr/nordic-power-lakehouse/actions/workflows/ci.yml)
 [![Live Dashboard](https://img.shields.io/badge/Live%20Dashboard-GitHub%20Pages-2563EB?logo=plotly&logoColor=white)](https://dovebitekr.github.io/nordic-power-lakehouse/)
