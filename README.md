@@ -1,16 +1,7 @@
 # Nordic Power Lakehouse — Finland Power Generation Analytics
-https://dovebitekr.github.io/nordic-power-lakehouse/
 
 [![CI](https://github.com/dovebitekr/nordic-power-lakehouse/actions/workflows/ci.yml/badge.svg)](https://github.com/dovebitekr/nordic-power-lakehouse/actions/workflows/ci.yml)
 [![Live Dashboard](https://img.shields.io/badge/Live%20Dashboard-GitHub%20Pages-2563EB?logo=plotly&logoColor=white)](https://dovebitekr.github.io/nordic-power-lakehouse/)
-![Python](https://img.shields.io/badge/Python-3.11-3776AB?logo=python&logoColor=white)
-![GCP](https://img.shields.io/badge/Google%20Cloud-GCS%20%7C%20BigQuery-4285F4?logo=googlecloud&logoColor=white)
-![PySpark](https://img.shields.io/badge/Apache%20Spark-PySpark-E25A1C?logo=apachespark&logoColor=white)
-![Airflow](https://img.shields.io/badge/Apache%20Airflow-2.9-017CEE?logo=apacheairflow&logoColor=white)
-![Terraform](https://img.shields.io/badge/Terraform-IaC-7B42BC?logo=terraform&logoColor=white)
-![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?logo=docker&logoColor=white)
-![Looker Studio](https://img.shields.io/badge/Looker%20Studio-BI-4285F4?logo=looker&logoColor=white)
-![pytest](https://img.shields.io/badge/Data%20Quality-pytest%20CI-0A9EDC?logo=pytest&logoColor=white)
 
 An end-to-end batch data pipeline on **Google Cloud Platform (GCP)** that extracts, validates, models, and visualises 15-minute electricity generation data for **Finland (FI)**, enriched with day-ahead spot prices and weather telemetry.
 
