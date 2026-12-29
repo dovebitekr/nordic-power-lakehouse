@@ -1,0 +1,159 @@
+"""
+Read-only Finland power & carbon analyst agent built with the official google-genai SDK.
+Uses an explicit tool-calling loop with self-correction, step limits, and full SQL audit tracing.
+"""
+import os
+from pathlib import Path
+import socket
+import sys
+from dotenv import load_dotenv
+from google import genai
+from google.genai import types
+
+BASE_DIR = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(BASE_DIR))
+
+from agent.duckdb_tools import (
+    compare_wind_regimes,
+    get_schema,
+    run_readonly_sql,
+)
+
+load_dotenv(BASE_DIR / ".env")
+
+MODEL_NAME = os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite")
+MAX_STEPS = 6
+
+SYSTEM_INSTRUCTION = """You are a careful Finland power grid and carbon data analyst.
+You have read-only access to local DuckDB tools covering Finland (FI) 15-minute electricity generation,
+day-ahead spot prices, and weather data (Nov 1, 2025 to Jan 30, 2026).
+
+Rules:
+- Never guess or invent numbers. Every number in your final answer must come from a tool call result.
+- For wind drought or low-wind vs high-wind comparisons, use compare_wind_regimes(start_date, end_date).
+- For any other data question, call get_schema() first if you have not checked the schema yet, then run_readonly_sql(query).
+- If a tool returns ok=False, read the error message, fix your arguments or SQL, and retry.
+- Keep answers concise, clear, and grounded. Include the key figures and mention that the dataset covers 91 winter days when relevant.
+- Respond in the same language as the user's question.
+"""
+
+TOOL_FUNCTIONS = [get_schema, run_readonly_sql, compare_wind_regimes]
+TOOL_REGISTRY = {fn.__name__: fn for fn in TOOL_FUNCTIONS}
+
+
+def _execute_tool(name: str, args: dict) -> dict:
+    """Safely invoke a registered tool by name and always return a JSON-serialisable dict."""
+    fn = TOOL_REGISTRY.get(name)
+    if fn is None:
+        return {"ok": False, "error": f"Unknown tool: {name}"}
+    try:
+        return fn(**(args or {}))
+    except Exception as exc:
+        return {"ok": False, "error": f"Tool execution error: {exc}"}
+
+
+_ORIG_GETADDRINFO = socket.getaddrinfo
+
+
+def _ipv4_only_getaddrinfo(host, port, family=0, type=0, proto=0, flags=0):
+    """Prefer IPv4 resolution to avoid 50s IPv6 connect timeouts on IPv4-only networks."""
+    return _ORIG_GETADDRINFO(host, port, socket.AF_INET, type, proto, flags)
+
+
+def ask_agent(question: str, verbose: bool = True, max_steps: int = MAX_STEPS) -> dict:
+    """Run an explicit ReAct tool-calling loop to answer a question grounded in DuckDB."""
+    api_key = os.getenv("GEMINI_API_KEY")
+    if not api_key:
+        raise RuntimeError("GEMINI_API_KEY is not set in .env or environment variables.")
+
+    socket.getaddrinfo = _ipv4_only_getaddrinfo
+    client = genai.Client(api_key=api_key)
+
+    config = types.GenerateContentConfig(
+        system_instruction=SYSTEM_INSTRUCTION,
+        tools=TOOL_FUNCTIONS,
+        # Disable hidden auto-calling so our loop explicitly controls step limits and audit logs
+        automatic_function_calling=types.AutomaticFunctionCallingConfig(disable=True),
+        temperature=0.0,
+    )
+
+    if verbose:
+        print(f"Question: {question}", flush=True)
+        print(f"Model: {MODEL_NAME} (loading DuckDB + waiting for response...)", flush=True)
+
+    messages: list[types.Content] = [
+        types.Content(role="user", parts=[types.Part.from_text(text=question)])
+    ]
+    tool_trace: list[dict] = []
+
+    for step in range(1, max_steps + 1):
+        response = client.models.generate_content(
+            model=MODEL_NAME,
+            contents=messages,
+            config=config,
+        )
+
+        # Preserve the model's exact Content (including function_call parts) in history
+        model_content = response.candidates[0].content
+        messages.append(model_content)
+
+        function_calls = response.function_calls
+        if not function_calls:
+            return {
+                "answer": response.text or "",
+                "tool_calls": tool_trace,
+                "steps": step,
+            }
+
+        tool_response_parts: list[types.Part] = []
+        for fc in function_calls:
+            args = dict(fc.args) if fc.args else {}
+            if verbose:
+                print(f"[Step {step}] Calling tool: {fc.name}({args})", flush=True)
+
+            result = _execute_tool(fc.name, args)
+
+            if verbose:
+                status = "OK" if result.get("ok") else f"ERROR: {result.get('error')}"
+                print(f"[Step {step}] Tool result: {status}", flush=True)
+
+            tool_trace.append({
+                "step": step,
+                "tool": fc.name,
+                "args": args,
+                "ok": bool(result.get("ok")),
+                "error": result.get("error"),
+            })
+
+            tool_response_parts.append(
+                types.Part.from_function_response(name=fc.name, response=result)
+            )
+
+        messages.append(types.Content(role="user", parts=tool_response_parts))
+
+    return {
+        "answer": f"Stopped after reaching max_steps ({max_steps}) without a final answer.",
+        "tool_calls": tool_trace,
+        "steps": max_steps,
+    }
+
+
+def main() -> None:
+    if len(sys.argv) < 2:
+        print('Usage: python agent/analyst_agent.py "Your question about Finland power data"')
+        sys.exit(1)
+
+    question = " ".join(sys.argv[1:])
+    result = ask_agent(question, verbose=True)
+
+    print("\n=== FINAL ANSWER ===")
+    print(result["answer"])
+    print(f"\n=== AUDIT TRACE ({len(result['tool_calls'])} tool calls in {result['steps']} steps) ===")
+    for call in result["tool_calls"]:
+        print(f"- Step {call['step']}: {call['tool']} | ok={call['ok']}")
+        if "query" in call["args"]:
+            print(f"  SQL: {call['args']['query']}")
+
+
+if __name__ == "__main__":
+    main()
