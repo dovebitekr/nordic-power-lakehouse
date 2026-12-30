@@ -153,7 +153,7 @@ def _serialise_value(val):
 
 
 def get_schema() -> dict:
-    """Return the available analytical DuckDB views, their columns, types, and date coverage.
+    """Return the available analytical DuckDB views and dimension metadata, their columns, types, and date coverage.
 
     Call this tool first before writing SQL so column names and data types are exact.
     """
@@ -170,12 +170,21 @@ def get_schema() -> dict:
             "date_max": str(date_range[1]),
             "row_count": date_range[2],
         }
+
+    dim_desc = con.execute("DESCRIBE dim_power_unit").fetchall()
+    dim_count = con.execute("SELECT COUNT(*) FROM dim_power_unit").fetchone()[0]
+    views["dim_power_unit"] = {
+        "columns": [{"name": row[0], "type": row[1]} for row in dim_desc],
+        "row_count": dim_count,
+    }
+
     return {
         "ok": True,
         "views": views,
         "notes": [
             "Use vw_fuel_generation_360 for national totals, fuel mix, carbon intensity, spot prices, and weather.",
-            "Use vw_unit_generation_360 for individual power plants (32 master units, 26 active).",
+            "Use vw_unit_generation_360 for active individual power plants (filters WHERE is_active = TRUE).",
+            "Use dim_power_unit to check whether a power plant exists or is retired (is_active = FALSE).",
             "Warning: in vw_fuel_generation_360, price_eur_per_mwh, temp_c, and wind_speed_ms repeat across each fuel row per 15-min timestamp; aggregate by start_time_utc first if computing unweighted averages.",
             "Weighted carbon intensity (gCO2/kWh) = SUM(est_co2_tonnes) * 1000.0 / SUM(generation_mwh).",
         ],

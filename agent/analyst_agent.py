@@ -4,10 +4,13 @@ Uses an explicit tool-calling loop with self-correction, step limits, and full S
 """
 import os
 from pathlib import Path
+import re
 import socket
 import sys
+import time
 from dotenv import load_dotenv
 from google import genai
+from google.genai import errors as genai_errors
 from google.genai import types
 
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -32,8 +35,11 @@ Rules:
 - Never guess or invent numbers. Every number in your final answer must come from a tool call result.
 - For wind drought or low-wind vs high-wind comparisons, use compare_wind_regimes(start_date, end_date).
 - For any other data question, call get_schema() first if you have not checked the schema yet, then run_readonly_sql(query).
+- Never put SQL comments (-- or /*) inside queries.
+- If a power plant returns 0 rows in vw_unit_generation_360, check dim_power_unit once to see if it is retired (is_active = FALSE) or absent, then answer immediately without repeating queries.
+- If a requested date falls outside the dataset range (Nov 1, 2025 to Jan 30, 2026), state clearly that the data is not available and do not invent figures.
 - If a tool returns ok=False, read the error message, fix your arguments or SQL, and retry.
-- Keep answers concise, clear, and grounded. Include the key figures and mention that the dataset covers 91 winter days when relevant.
+- Keep answers concise, clear, and grounded. Include units (MWh, EUR/MWh, gCO2/kWh, m/s, tonnes) next to numbers.
 - Respond in the same language as the user's question.
 """
 
@@ -58,6 +64,23 @@ _ORIG_GETADDRINFO = socket.getaddrinfo
 def _ipv4_only_getaddrinfo(host, port, family=0, type=0, proto=0, flags=0):
     """Prefer IPv4 resolution to avoid 50s IPv6 connect timeouts on IPv4-only networks."""
     return _ORIG_GETADDRINFO(host, port, socket.AF_INET, type, proto, flags)
+
+
+def _generate_with_retry(client, model: str, contents, config, max_retries: int = 3):
+    """Call Gemini generate_content with automatic wait-and-retry on HTTP 429/503 transient errors."""
+    for attempt in range(1, max_retries + 1):
+        try:
+            return client.models.generate_content(
+                model=model,
+                contents=contents,
+                config=config,
+            )
+        except (genai_errors.ClientError, genai_errors.ServerError) as exc:
+            if exc.code not in (429, 500, 503) or attempt == max_retries:
+                raise
+            match = re.search(r"retry in (\d+(?:\.\d+)?)s", str(exc), re.IGNORECASE)
+            wait_s = min(65.0, float(match.group(1)) + 2.0) if match else 10.0 * attempt
+            time.sleep(wait_s)
 
 
 def ask_agent(question: str, verbose: bool = True, max_steps: int = MAX_STEPS) -> dict:
@@ -87,7 +110,8 @@ def ask_agent(question: str, verbose: bool = True, max_steps: int = MAX_STEPS) -
     tool_trace: list[dict] = []
 
     for step in range(1, max_steps + 1):
-        response = client.models.generate_content(
+        response = _generate_with_retry(
+            client=client,
             model=MODEL_NAME,
             contents=messages,
             config=config,
@@ -123,6 +147,7 @@ def ask_agent(question: str, verbose: bool = True, max_steps: int = MAX_STEPS) -
                 "args": args,
                 "ok": bool(result.get("ok")),
                 "error": result.get("error"),
+                "result": result,
             })
 
             tool_response_parts.append(
