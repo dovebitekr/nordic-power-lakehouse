@@ -140,8 +140,24 @@ def ask_agent(question: str, verbose: bool = True, max_steps: int = MAX_STEPS) -
                 config=config,
             )
 
+            # Guard against safety-blocked or empty responses before indexing candidates[0]
+            candidates = response.candidates or []
+            if not candidates or candidates[0].content is None:
+                feedback = getattr(response, "prompt_feedback", None)
+                reason = getattr(feedback, "block_reason", None)
+                msg = (
+                    f"Model returned no content (blocked: {reason})."
+                    if reason
+                    else "Model returned an empty response."
+                )
+                return {
+                    "answer": msg,
+                    "tool_calls": tool_trace,
+                    "steps": step,
+                }
+
             # Preserve the model's exact Content (including function_call parts) in history
-            model_content = response.candidates[0].content
+            model_content = candidates[0].content
             messages.append(model_content)
 
             function_calls = response.function_calls
