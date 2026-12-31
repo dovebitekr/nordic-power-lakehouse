@@ -293,10 +293,10 @@ def compare_wind_regimes(
             ROUND(ANY_VALUE(q20), 2) AS low_threshold_ms,
             ROUND(ANY_VALUE(q80), 2) AS high_threshold_ms,
             ROUND(AVG(wind_speed_ms), 2) AS avg_wind_ms,
-            ROUND(SUM(wind_mwh) * 100.0 / SUM(total_mwh), 1) AS wind_share_pct,
-            ROUND(SUM(zero_carbon_mwh) * 100.0 / SUM(total_mwh), 1) AS zero_carbon_share_pct,
-            ROUND(SUM(fossil_mwh) * 100.0 / SUM(total_mwh), 1) AS fossil_share_pct,
-            ROUND(SUM(co2_tonnes) * 1000.0 / SUM(total_mwh), 1) AS carbon_intensity_g_kwh,
+            ROUND(SUM(wind_mwh) * 100.0 / NULLIF(SUM(total_mwh), 0), 1) AS wind_share_pct,
+            ROUND(SUM(zero_carbon_mwh) * 100.0 / NULLIF(SUM(total_mwh), 0), 1) AS zero_carbon_share_pct,
+            ROUND(SUM(fossil_mwh) * 100.0 / NULLIF(SUM(total_mwh), 0), 1) AS fossil_share_pct,
+            ROUND(SUM(co2_tonnes) * 1000.0 / NULLIF(SUM(total_mwh), 0), 1) AS carbon_intensity_g_kwh,
             ROUND(AVG(price_eur_per_mwh), 1) AS avg_spot_price_eur_mwh
         FROM labelled
         WHERE regime IN ('low_wind', 'high_wind')
