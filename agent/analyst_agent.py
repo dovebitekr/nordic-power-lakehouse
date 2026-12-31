@@ -2,11 +2,13 @@
 Read-only Finland power & carbon analyst agent built with the official google-genai SDK.
 Uses an explicit tool-calling loop with self-correction, step limits, and full SQL audit tracing.
 """
+from contextlib import contextmanager
 import os
 from pathlib import Path
 import re
 import socket
 import sys
+import threading
 import time
 from dotenv import load_dotenv
 from google import genai
@@ -59,11 +61,32 @@ def _execute_tool(name: str, args: dict) -> dict:
 
 
 _ORIG_GETADDRINFO = socket.getaddrinfo
+_GETADDRINFO_LOCK = threading.Lock()
+_GETADDRINFO_DEPTH = 0
 
 
-def _ipv4_only_getaddrinfo(host, port, family=0, type=0, proto=0, flags=0):
-    """Prefer IPv4 resolution to avoid 50s IPv6 connect timeouts on IPv4-only networks."""
-    return _ORIG_GETADDRINFO(host, port, socket.AF_INET, type, proto, flags)
+def _ipv4_preferred_getaddrinfo(host, port, family=0, type=0, proto=0, flags=0):
+    """Prefer IPv4 when family is unspecified to avoid 50s IPv6 connect timeouts."""
+    if family == socket.AF_UNSPEC:
+        family = socket.AF_INET
+    return _ORIG_GETADDRINFO(host, port, family, type, proto, flags)
+
+
+@contextmanager
+def _prefer_ipv4():
+    """Temporarily prefer IPv4 DNS resolution and always restore socket.getaddrinfo on exit."""
+    global _GETADDRINFO_DEPTH
+    with _GETADDRINFO_LOCK:
+        if _GETADDRINFO_DEPTH == 0:
+            socket.getaddrinfo = _ipv4_preferred_getaddrinfo
+        _GETADDRINFO_DEPTH += 1
+    try:
+        yield
+    finally:
+        with _GETADDRINFO_LOCK:
+            _GETADDRINFO_DEPTH -= 1
+            if _GETADDRINFO_DEPTH == 0:
+                socket.getaddrinfo = _ORIG_GETADDRINFO
 
 
 def _generate_with_retry(client, model: str, contents, config, max_retries: int = 3):
@@ -89,78 +112,78 @@ def ask_agent(question: str, verbose: bool = True, max_steps: int = MAX_STEPS) -
     if not api_key:
         raise RuntimeError("GEMINI_API_KEY is not set in .env or environment variables.")
 
-    socket.getaddrinfo = _ipv4_only_getaddrinfo
-    client = genai.Client(api_key=api_key)
+    with _prefer_ipv4():
+        client = genai.Client(api_key=api_key)
 
-    config = types.GenerateContentConfig(
-        system_instruction=SYSTEM_INSTRUCTION,
-        tools=TOOL_FUNCTIONS,
-        # Disable hidden auto-calling so our loop explicitly controls step limits and audit logs
-        automatic_function_calling=types.AutomaticFunctionCallingConfig(disable=True),
-        temperature=0.0,
-    )
-
-    if verbose:
-        print(f"Question: {question}", flush=True)
-        print(f"Model: {MODEL_NAME} (loading DuckDB + waiting for response...)", flush=True)
-
-    messages: list[types.Content] = [
-        types.Content(role="user", parts=[types.Part.from_text(text=question)])
-    ]
-    tool_trace: list[dict] = []
-
-    for step in range(1, max_steps + 1):
-        response = _generate_with_retry(
-            client=client,
-            model=MODEL_NAME,
-            contents=messages,
-            config=config,
+        config = types.GenerateContentConfig(
+            system_instruction=SYSTEM_INSTRUCTION,
+            tools=TOOL_FUNCTIONS,
+            # Disable hidden auto-calling so our loop explicitly controls step limits and audit logs
+            automatic_function_calling=types.AutomaticFunctionCallingConfig(disable=True),
+            temperature=0.0,
         )
 
-        # Preserve the model's exact Content (including function_call parts) in history
-        model_content = response.candidates[0].content
-        messages.append(model_content)
+        if verbose:
+            print(f"Question: {question}", flush=True)
+            print(f"Model: {MODEL_NAME} (loading DuckDB + waiting for response...)", flush=True)
 
-        function_calls = response.function_calls
-        if not function_calls:
-            return {
-                "answer": response.text or "",
-                "tool_calls": tool_trace,
-                "steps": step,
-            }
+        messages: list[types.Content] = [
+            types.Content(role="user", parts=[types.Part.from_text(text=question)])
+        ]
+        tool_trace: list[dict] = []
 
-        tool_response_parts: list[types.Part] = []
-        for fc in function_calls:
-            args = dict(fc.args) if fc.args else {}
-            if verbose:
-                print(f"[Step {step}] Calling tool: {fc.name}({args})", flush=True)
-
-            result = _execute_tool(fc.name, args)
-
-            if verbose:
-                status = "OK" if result.get("ok") else f"ERROR: {result.get('error')}"
-                print(f"[Step {step}] Tool result: {status}", flush=True)
-
-            tool_trace.append({
-                "step": step,
-                "tool": fc.name,
-                "args": args,
-                "ok": bool(result.get("ok")),
-                "error": result.get("error"),
-                "result": result,
-            })
-
-            tool_response_parts.append(
-                types.Part.from_function_response(name=fc.name, response=result)
+        for step in range(1, max_steps + 1):
+            response = _generate_with_retry(
+                client=client,
+                model=MODEL_NAME,
+                contents=messages,
+                config=config,
             )
 
-        messages.append(types.Content(role="user", parts=tool_response_parts))
+            # Preserve the model's exact Content (including function_call parts) in history
+            model_content = response.candidates[0].content
+            messages.append(model_content)
 
-    return {
-        "answer": f"Stopped after reaching max_steps ({max_steps}) without a final answer.",
-        "tool_calls": tool_trace,
-        "steps": max_steps,
-    }
+            function_calls = response.function_calls
+            if not function_calls:
+                return {
+                    "answer": response.text or "",
+                    "tool_calls": tool_trace,
+                    "steps": step,
+                }
+
+            tool_response_parts: list[types.Part] = []
+            for fc in function_calls:
+                args = dict(fc.args) if fc.args else {}
+                if verbose:
+                    print(f"[Step {step}] Calling tool: {fc.name}({args})", flush=True)
+
+                result = _execute_tool(fc.name, args)
+
+                if verbose:
+                    status = "OK" if result.get("ok") else f"ERROR: {result.get('error')}"
+                    print(f"[Step {step}] Tool result: {status}", flush=True)
+
+                tool_trace.append({
+                    "step": step,
+                    "tool": fc.name,
+                    "args": args,
+                    "ok": bool(result.get("ok")),
+                    "error": result.get("error"),
+                    "result": result,
+                })
+
+                tool_response_parts.append(
+                    types.Part.from_function_response(name=fc.name, response=result)
+                )
+
+            messages.append(types.Content(role="user", parts=tool_response_parts))
+
+        return {
+            "answer": f"Stopped after reaching max_steps ({max_steps}) without a final answer.",
+            "tool_calls": tool_trace,
+            "steps": max_steps,
+        }
 
 
 def main() -> None:
