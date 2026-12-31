@@ -257,19 +257,24 @@ CREATE_ANALYTICAL_VIEWS_SQL = [
         month,
         region_en,
         region_fi,
-        city,
         fuel_category,
         source_category,
         COUNT(DISTINCT unit_mrid) AS active_unit_count,
         ROUND(SUM(generation_mwh), 1) AS total_generation_mwh,
-        ROUND(AVG(capacity_factor), 4) AS avg_capacity_factor,
+        ROUND(SAFE_DIVIDE(SUM(generation_mw), SUM(installed_capacity_mw)), 4) AS avg_capacity_factor,
         ROUND(SUM(est_co2_tonnes), 1) AS total_co2_tonnes,
-        ROUND(AVG(price_eur_per_mwh), 2) AS avg_price_eur_mwh,
-        ROW_NUMBER() OVER (
+        ROUND(
+            SAFE_DIVIDE(
+                SUM(CASE WHEN price_eur_per_mwh IS NOT NULL THEN generation_mwh * price_eur_per_mwh END),
+                SUM(CASE WHEN price_eur_per_mwh IS NOT NULL THEN generation_mwh END)
+            ),
+            2
+        ) AS avg_price_eur_mwh,
+        DENSE_RANK() OVER (
             PARTITION BY year, month, region_fi
             ORDER BY SUM(generation_mwh) DESC
         ) AS regional_fuel_rank
     FROM {bq_table(vw_unit_generation_360_name)}
-    GROUP BY year, month, region_en, region_fi, city, fuel_category, source_category
+    GROUP BY year, month, region_en, region_fi, fuel_category, source_category
     """,
 ]
