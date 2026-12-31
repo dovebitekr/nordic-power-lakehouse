@@ -1,4 +1,5 @@
 import os
+import re
 import sys
 import requests
 import xml.etree.ElementTree as ET
@@ -111,7 +112,8 @@ while current_start < global_end:
             logging.warning("Retry attempt: HTTP %s, waiting %s seconds", r.status_code, attempt * 2)
             time.sleep(attempt * 2)
         except requests.RequestException as e:
-            logging.warning("Network error on attempt: %s, waiting %s seconds", e, attempt * 2)
+            safe_err = re.sub(r"securityToken=[^&\s]+", "securityToken=REDACTED", str(e))
+            logging.warning("Network error on attempt: %s, waiting %s seconds", safe_err, attempt * 2)
             time.sleep(attempt * 2)
 
     if r is not None and r.status_code == 200:

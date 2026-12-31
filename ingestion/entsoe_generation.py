@@ -7,6 +7,7 @@ from datetime import datetime, timedelta
 import logging
 import os
 from pathlib import Path
+import re
 import sys
 import time
 import xml.etree.ElementTree as ET
@@ -105,7 +106,8 @@ def fetch_dataset(
                 logging.warning("HTTP %s on attempt %s; retrying...", response.status_code, attempt)
                 time.sleep(attempt * 2)
             except requests.RequestException as exc:
-                logging.warning("Network error on attempt %s: %s", attempt, exc)
+                safe_err = re.sub(r"securityToken=[^&\s]+", "securityToken=REDACTED", str(exc))
+                logging.warning("Network error on attempt %s: %s", attempt, safe_err)
                 time.sleep(attempt * 2)
 
         if response is not None and response.status_code == 200:
