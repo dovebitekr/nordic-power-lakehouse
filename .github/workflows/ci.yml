@@ -37,6 +37,7 @@ jobs:
           python -m py_compile common/*.py
           python -m py_compile ingestion/*.py
           python -m py_compile dags/*.py
+          python -m py_compile agent/*.py
           python -m py_compile tests/*.py
       # Build tiny synthetic Silver fixtures so the Silver tests run instead of skipping
       - name: Build tiny Silver fixtures (so Silver tests run, not skip)
@@ -44,8 +45,11 @@ jobs:
       # Run data quality test suite with coverage (first run records the baseline numbers)
       - name: Run pytest suite with coverage
         run: pytest -v --cov=ingestion --cov=common --cov-report=term-missing tests/
-      # A skipped test is a failure: if the fixtures did not make the Silver tests run, say so
-      - name: Fail if any test skipped
+      # A skipped test is a failure for pipeline, DAG, and offline guardrail checks
+      # (live LLM and full 4-dataset DuckDB tests remain skipped in CI without API keys/full data)
+      - name: Fail if any required CI test skipped
         run: |
-          pytest -v tests/ 2>&1 | tee /tmp/pytest.log
-          if grep -q " skipped" /tmp/pytest.log; then echo "SKIPPED TESTS FOUND"; exit 1; fi
+          pytest -v tests/test_pipeline_integrity.py tests/test_dags.py 2>&1 | tee /tmp/pytest_pipeline.log
+          if grep -q " skipped" /tmp/pytest_pipeline.log; then echo "SKIPPED PIPELINE TESTS FOUND"; exit 1; fi
+          pytest -v tests/test_agent_eval.py -k "without_data" 2>&1 | tee /tmp/pytest_agent.log
+          if grep -q " skipped" /tmp/pytest_agent.log; then echo "SKIPPED GUARDRAIL TESTS FOUND"; exit 1; fi
