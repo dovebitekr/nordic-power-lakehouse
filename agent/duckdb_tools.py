@@ -4,6 +4,7 @@ Exposes two analytical views (vw_unit_generation_360 and vw_fuel_generation_360)
 with external file access disabled after loading.
 """
 from datetime import date, datetime
+from decimal import Decimal
 from pathlib import Path
 import re
 import duckdb
@@ -146,9 +147,11 @@ def validate_readonly_sql(query: str) -> str | None:
 
 
 def _serialise_value(val):
-    """Convert date/datetime values to ISO strings so tool output is JSON-serialisable."""
+    """Convert date/datetime and Decimal values so tool output is JSON-serialisable."""
     if isinstance(val, (datetime, date)):
         return val.isoformat()
+    if isinstance(val, Decimal):
+        return float(val)
     return val
 
 
