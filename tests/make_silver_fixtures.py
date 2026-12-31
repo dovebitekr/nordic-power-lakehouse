@@ -21,7 +21,7 @@ for p in [
     BASE / "data" / "silver" / "entsoe" / "unit_generation",
     BASE / "data" / "silver" / "entsoe" / "fuel_generation",
 ]:
-    assert not any(p.glob("*.parquet")), f"Real Silver data already in {p}, refusing to overwrite"
+    assert not any(p.rglob("*.parquet")), f"Real Silver data already in {p}, refusing to overwrite"
 
 times = pd.date_range("2025-01-15 00:00", periods=4, freq="15min", tz="UTC")
 units = pd.read_csv(RES / "fi_power_units_master.csv")
