@@ -13,9 +13,11 @@ import os
 from pathlib import Path
 import re
 import sys
+from dotenv import load_dotenv
 import pytest
 
 BASE_DIR = Path(__file__).resolve().parent.parent
+load_dotenv(BASE_DIR / ".env")
 sys.path.insert(0, str(BASE_DIR))
 
 from agent.duckdb_tools import (
